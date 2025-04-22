@@ -11,6 +11,7 @@ RuntimeGeneratedFunctions.init(@__MODULE__)
 
 
 
+include("DCConverter_test.jl")
 include("Hello_test.jl")
 include("SolarPanel_test.jl")
 include("SunlightBlock_test.jl")

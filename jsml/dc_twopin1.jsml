@@ -1,0 +1,11 @@
+partial component DCtwoPin1
+    dc_p1 = Pin() 
+    dc_n1 = Pin() 
+    variable iDC1::Current # test 
+    variable vDC1::Voltage # test 
+    variable p::Power
+relations 
+    iDC1 = dc_p1.i
+    vDC1 = dc_p1.v - dc_n1.v # test
+    p = iDC1 * vDC1 
+end

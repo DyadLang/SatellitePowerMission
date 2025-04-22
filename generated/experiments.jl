@@ -5,6 +5,7 @@
 ### Instead, update the JSML source code and regenerate this file
 
 
+include("DCConverter_experiment.jl")
 include("Hello_experiment.jl")
 include("SolarPanel_experiment.jl")
 include("SunlightBlock_experiment.jl")

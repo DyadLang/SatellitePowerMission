@@ -1,0 +1,34 @@
+component DCConverter 
+  extends DCtwoPin1
+  extends DCtwoPin2
+
+  parameter VRef::Voltage=48
+  parameter Ti::Time=1e-6
+  vDCRef = RealInput()
+  signalVoltage = ElectricalComponents.VoltageSource()
+  currentSensor = ElectricalComponents.CurrentSensor()
+  product = BlockComponents.Product()
+  feedback = BlockComponents.Feedback()
+  variableCurrentSource = ElectricalComponents.CurrentSource()
+  powerSensor = ElectricalComponents.PowerSensor()
+  integrator = BlockComponents.Integrator(k=1/VRef/Ti)  
+  gain = BlockComponents.Gain(k = -1)
+
+relations
+  connect(currentSensor.n, signalVoltage.p)
+  connect(signalVoltage.V, vDCRef)
+  connect(currentSensor.i, product.u1)
+  connect(vDCRef, product.u2)
+  connect(product.y, feedback.u1)
+  connect(feedback.y, integrator.u)
+  connect(gain.y, feedback.u2)
+  connect(gain.u, powerSensor.power)
+  connect(powerSensor.nc, variableCurrentSource.n)
+  connect(integrator.y, variableCurrentSource.i) 
+  connect(powerSensor.pv, powerSensor.pc) 
+  connect(currentSensor.p, dc_p1) 
+  connect(signalVoltage.n, dc_n1) 
+  connect(powerSensor.pc, dc_p2) 
+  connect(variableCurrentSource.p, dc_n2)
+  connect(dc_n2, powerSensor.nv)
+end

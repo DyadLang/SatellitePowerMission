@@ -13,6 +13,7 @@ RuntimeGeneratedFunctions.init(@__MODULE__)
 D = Differential(t)
 
 import BlockComponents
+import ElectricalComponents
 @connector function __JSML__Pin(; name)
   vars = @variables begin
     v(t), []
@@ -42,6 +43,7 @@ end
   return ODESystem(Equation[], t, vars, []; name)
 end
 
+include("DCConverter_definition.jl")
 include("Hello_definition.jl")
 include("SolarPanel_definition.jl")
 include("SunlightBlock_definition.jl")

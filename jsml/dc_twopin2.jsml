@@ -1,0 +1,11 @@
+partial component DCtwoPin2 
+  dc_p2 = Pin() # Positive DC output
+  dc_n2 = Pin() # Negative DC output
+  variable vDC2::Voltage
+  variable iDC2::Current
+  variable powerDC2::Power
+  relations
+    vDC2 = dc_p2.v - dc_n2.v
+    iDC2 = dc_p2.i
+    powerDC2 = vDC2 * iDC2
+end
