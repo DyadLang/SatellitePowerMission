@@ -6,7 +6,7 @@ using ModelingToolkit
 @variables vRef [output = true]
 sampletimes = 0:0.1:10
 dynamics = [
-    signv ~ ifelse(!firstTrigger && D(power)< 0, -signv, signv)
+    signv ~ ifelse(not(firstTrigger) && D(power)< 0, -signv, signv)
 ]
 
 periodic_effects = [

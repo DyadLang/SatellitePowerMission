@@ -1,0 +1,39 @@
+component IdealBattery 
+    parameter ns::Integer = 1 
+    parameter np::Integer = 1 
+    parameter V1Cell::Voltage
+    parameter V0Cell::Voltage
+    parameter V1::Voltage=V1Cell*ns
+    parameter V0::Voltage=V0Cell*ns
+    parameter allowOvercharge::Boolean = false
+    parameter allowUndercharge::Boolean = false
+    parameter ECell::Energy
+    parameter CCell::Capacitance=2*ECell/(V1Cell^2 - V0Cell^2) 
+    parameter ViniCell::Voltage=V1Cell
+
+    variable v::Voltage
+    variable vCell::Voltage
+    variable i::Current
+    variable iCell::Current
+    variable power::Power
+    variable powerCell::Power
+    variable energy::Energy
+    variable energyCell::Energy
+
+    capacitor = Capacitor(C = CCell * np / ns)
+    pin_p = Pin()
+    pin_n = Pin()
+relations
+    initial energyCell = CCell * (ViniCell ^ 2 - V0Cell ^ 2) / 2
+    initial capacitor.v = ns* ViniCell
+    v=pin_p.v - pin_n.v
+    vCell=v/ns
+    i=capacitor.i
+    iCell=i/np
+    power=v*i
+    powerCell=power/ns/np
+    der(energy) = power
+    energyCell * ns * np = energy
+    connect(pin_p, capacitor.p)
+    connect(capacitor.n, pin_n)
+end 
