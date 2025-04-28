@@ -6,6 +6,7 @@
 
 
 include("DCConverter_experiment.jl")
+include("Tester_experiment.jl")
 include("Hello_experiment.jl")
 include("SolarPanel_experiment.jl")
 include("SunlightBlock_experiment.jl")
@@ -13,3 +14,6 @@ include("SunFacingBlock_experiment.jl")
 include("ThetaBlock_experiment.jl")
 include("IdealBattery_experiment.jl")
 include("Capacitor_experiment.jl")
+include("PVCell_experiment.jl")
+include("Assembly_experiment.jl")
+include("ESC_experiment.jl")

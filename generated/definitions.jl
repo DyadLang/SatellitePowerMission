@@ -44,6 +44,7 @@ end
 end
 
 include("DCConverter_definition.jl")
+include("Tester_definition.jl")
 include("Hello_definition.jl")
 include("SolarPanel_definition.jl")
 include("SunlightBlock_definition.jl")
@@ -51,3 +52,6 @@ include("SunFacingBlock_definition.jl")
 include("ThetaBlock_definition.jl")
 include("IdealBattery_definition.jl")
 include("Capacitor_definition.jl")
+include("PVCell_definition.jl")
+include("Assembly_definition.jl")
+include("ESC_definition.jl")

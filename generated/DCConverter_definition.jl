@@ -71,16 +71,16 @@
     vDC2 ~ dc_p2.v - dc_n2.v
     iDC2 ~ dc_p2.i
     powerDC2 ~ vDC2 * iDC2
+    vDCRef ~ signalVoltage.V
+    vDCRef ~ product.u2
     connect(currentSensor.n, signalVoltage.p)
-    connect(signalVoltage.V, vDCRef)
     connect(currentSensor.i, product.u1)
-    connect(vDCRef, product.u2)
     connect(product.y, feedback.u1)
     connect(feedback.y, integrator.u)
     connect(gain.y, feedback.u2)
     connect(powerSensor.power, gain.u)
     connect(powerSensor.nc, variableCurrentSource.n)
-    connect(integrator.y, variableCurrentSource.i)
+    connect(integrator.y, variableCurrentSource.I)
     connect(powerSensor.pv, powerSensor.pc)
     connect(currentSensor.p, dc_p1)
     connect(signalVoltage.n, dc_n1)

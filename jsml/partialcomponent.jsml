@@ -1,0 +1,15 @@
+partial component PartialComponent
+    extends TwoPin
+    parameter irradiance::Irradiance =1000
+    # parameter Records.ModuleData moduleData "Module parameters"
+    variable i::Current
+    variable iGenerating::Current
+    variable power::Power =v*i
+    variable powerGenerating::Power =v*iGenerating
+    const = BlockComponents.Constant(k = irradiance)
+relations
+    i = p.i
+    iGenerating = - i
+    power = v * i
+    powerGenerating = v * iGenerating
+end

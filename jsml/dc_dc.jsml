@@ -16,19 +16,26 @@ component DCConverter
 
 relations
   connect(currentSensor.n, signalVoltage.p)
-  connect(signalVoltage.V, vDCRef)
+  vDCRef = signalVoltage.V
   connect(currentSensor.i, product.u1)
-  connect(vDCRef, product.u2)
+  vDCRef = product.u2
   connect(product.y, feedback.u1)
   connect(feedback.y, integrator.u)
   connect(gain.y, feedback.u2)
   connect(gain.u, powerSensor.power)
   connect(powerSensor.nc, variableCurrentSource.n)
-  connect(integrator.y, variableCurrentSource.i) 
+  connect(integrator.y, variableCurrentSource.I) 
   connect(powerSensor.pv, powerSensor.pc) 
   connect(currentSensor.p, dc_p1) 
   connect(signalVoltage.n, dc_n1) 
   connect(powerSensor.pc, dc_p2) 
   connect(variableCurrentSource.p, dc_n2)
   connect(dc_n2, powerSensor.nv)
+end
+
+component Tester
+  x = RealInput()
+  v = ElectricalComponents.VoltageSource()
+relations
+  x = v.V
 end

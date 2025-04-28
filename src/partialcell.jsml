@@ -1,0 +1,17 @@
+partial component PartialCell 
+  extends PartialComponent
+  parameter shadow::Real = 0 
+  parameter Tref::Temperature = 273
+  diode = Diode2Module(Tref = Tref) 
+  signalCurrent = CurrentSource(Tref = Tref)
+  gain = Gain(k = 1)
+relations
+  connect(gain.y, signalCurrent.irradiance)
+  connect(irradiance, gain.u)
+  connect(signalCurrent.p, n)
+  connect(p, signalCurrent.n)
+  connect(diode.p, signalCurrent.n)
+  connect(signalCurrent.heatPort, internalHeatPort)
+  connect(diode.n, signalCurrent.p)
+  connect(diode.heatPort, internalHeatPort)
+end

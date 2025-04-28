@@ -7,6 +7,7 @@ version = "0.1.0"
 BlockComponents = "1ef5d832-be8e-447f-9f2c-8b5d17d15fd3"
 DataInterpolations = "82cc6244-b520-54b8-b5a6-8a565e85f1d0"
 ElectricalComponents = "3fc4c519-469d-4ff5-98c9-d4d06b1514a2"
+JuliaSimControl = "42a6d8df-d987-4b8a-9d23-46c784d00c33"
 JuliaSimCore = "3626b584-163a-47fb-a24f-7c5de6062d4a"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 ModelingToolkit = "961ee093-0014-501f-94e3-6117800e7a78"
@@ -18,6 +19,7 @@ RuntimeGeneratedFunctions = "7e49a35a-f44a-4d26-94aa-eba1b4ca6b47"
 
 [compat]
 ElectricalComponents = "0.13.0"
+JuliaSimControl = "0.12.1"
 JuliaSimCore = "0.5.1"
 
 [extras]
