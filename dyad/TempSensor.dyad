@@ -45,4 +45,5 @@ relations
     G_eff = max(G * cos(theta(time)) * sunlight(time), 0)
     # Compute the temperature
     T = max(((α * G_eff)/(ϵ * σ))^(1/4), 125)
+
 end

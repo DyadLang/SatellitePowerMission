@@ -33,7 +33,7 @@ component PVCell
  
 relations
     connect(Im.n, p)
-    connect(V.n, Im.p, n)
+    connect(V.n, Im.p, n) 
     connect(V.p, Im.n)
 
     ΔT = T - T_reading
