@@ -5,55 +5,87 @@
 
 
 @doc Markdown.doc"""
-   SolarPanel(; name)
+   SolarPanel(; name, __overrides)
 """
-@component function SolarPanel(; name)
+@component function SolarPanel(; name = nothing, __overrides = Dict{String, Any}())
+  isnothing(name) && throw(ArgumentError("""
+    The `name` keyword must be provided. Please consider using the `@named` macro,
+    like so:
+  
+    @named model = SolarPanel()
+  """))
+
+  __overrides = Dict{String, Any}(__overrides)
+  __params = Symbolics.SymbolicT[]
+  __vars = Symbolics.SymbolicT[]
+  __systems = System[]
+  __guesses = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initial_conditions = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initialization_eqs = Equation[]
+  __eqs = Equation[]
+  __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Structural Parameters (functions)
+
+  ### Structural Parameters (Final)
+
+  ### Path Parameters (functions)
+
+  ### Path Parameters (non-final)
+
+  ### Final Parameters (declarations)
+
+  ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __params = Any[]
 
-  ### Variables
-  __vars = Any[]
+  ### Final Parameters (assignments)
+
+  ### Final Path Parameters
+
+  ### Variables (declarations)
+
+  ### Variables (assignments)
 
   ### Constants
   __constants = Any[]
 
   ### Components
-  __systems = ODESystem[]
-  push!(__systems, @named cell = SpacePowerWorkshop.PVCell())
-  push!(__systems, @named converter = SpacePowerWorkshop.DCDC_MPPT())
-  push!(__systems, @named i = ElectricalComponents.CurrentSensor())
-  push!(__systems, @named ground = ElectricalComponents.Ground())
-  push!(__systems, @named temp = SpacePowerWorkshop.TempSensor())
+  # Subcomponent cell of type SpacePowerWorkshop.PVCell
+  __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
+  push!(__systems, @named cell = SpacePowerWorkshop.PVCell(; __overrides = __sub_cell_overrides))
+  # Subcomponent converter of type SpacePowerWorkshop.DCDC_MPPT
+  __sub_converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
+  push!(__systems, @named converter = SpacePowerWorkshop.DCDC_MPPT(; __overrides = __sub_converter_overrides))
+  # Subcomponent i of type ElectricalComponents.Analog.Sensors.CurrentSensor
+  __sub_i_overrides = __pop_subcomponent_overrides!(__overrides, "i")
+  push!(__systems, @named i = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = __sub_i_overrides))
+  # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
+  __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
+  push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
+  # Subcomponent temp of type SpacePowerWorkshop.TempSensor
+  __sub_temp_overrides = __pop_subcomponent_overrides!(__overrides, "temp")
+  push!(__systems, @named temp = SpacePowerWorkshop.TempSensor(; __overrides = __sub_temp_overrides))
 
-  ### Defaults
-  __defaults = Dict()
+  ### Check there are no unmatched overrides
+  isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
+
+  ### Guesses
 
   ### Initialization Equations
-  __initialization_eqs = []
+
+  ### Assertions
+  __assertions = []
 
   ### Equations
-  __eqs = Equation[]
   push!(__eqs, cell.G ~ temp.G_eff)
   push!(__eqs, cell.T_reading ~ temp.T)
   push!(__eqs, connect(ground.g, cell.n, converter.n))
   push!(__eqs, connect(cell.p, i.n))
   push!(__eqs, connect(i.p, converter.p))
-  push!(__eqs, cell.Vt ~ converter.Vt)
+  push!(__eqs, connect(cell.Vt, converter.Vt))
 
-  # Return completely constructed ODESystem
-  return ODESystem(__eqs, t, __vars, __params; systems=__systems, defaults=__defaults, name, initialization_eqs=__initialization_eqs)
+  # Return completely constructed System
+  return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
 export SolarPanel
-
-Base.show(io::IO, a::MIME"image/svg+xml", t::typeof(SolarPanel)) = print(io,
-  """<div style="height: 100%; width: 100%; background-color: white"><div style="margin: auto; height: 500px; width: 500px; padding: 200px"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000"
-    overflow="visible" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
-      <defs>
-        <filter id='red-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#ff0000" flood-opacity="0.5"/></filter>
-        <filter id='green-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#00ff00" flood-opacity="0.5"/></filter>
-        <filter id='blue-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#0000ff" flood-opacity="0.5"/></filter>
-        <filter id='drop-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="40" flood-opacity="0.5"/></filter>
-      </defs>
-    
-      </svg></div></div>""")

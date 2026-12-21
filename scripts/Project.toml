@@ -1,6 +1,8 @@
 [deps]
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+DyadInterface = "99806f68-afab-45ca-9d8c-ceff6bc61f54"
+ModelingToolkit = "961ee093-0014-501f-94e3-6117800e7a78"
 SpacePowerWorkshop = "8c5872ae-171c-4c52-b73c-5e25d4616bb7"
 
 [sources]
-SpacePowerWorkshop = { path = "../" }
+SpacePowerWorkshop = {path = ".."}

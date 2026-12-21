@@ -19,7 +19,7 @@ Additionally, in the `scripts/` directory, you will find:
 
 You will need to set up the [Dyad](https://help.juliahub.com/dyad/dev/) product to use this package.  This requires:
 - [a JuliaHub account](https://juliahub.com/ui)
-- [installing Dyad Studio, a VS Code extension](https://help.juliahub.com/dyad/dev/installation.html)
+- [installing Dyad Studio, a VS Code extension](https://help.juliahub.com/dyad/dev/installation.html) — this package targets **Dyad 3.6** (Julia 1.13)
 - having the `DyadRegistry` available and using the JuliaHub package server (`JULIA_PKG_SERVER="https://juliahub.com"`), which Dyad Studio will set up automatically for you
 
 This package is available through the [Dyad Community Registry](https://github.com/DyadLang/DyadCommunityRegistry).

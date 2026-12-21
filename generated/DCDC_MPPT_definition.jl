@@ -5,11 +5,9 @@
 
 
 @doc Markdown.doc"""
-   DCDC_MPPT(; name, β, q, K, hotel_load, capacity, power_rate)
+   DCDC_MPPT(; name, β, q, K, hotel_load, capacity, power_rate, __overrides)
 
-A simple DC-DC converter with integrated MPPT# Idealized battery
-
-## Parameters: 
+## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
@@ -30,38 +28,100 @@ A simple DC-DC converter with integrated MPPT# Idealized battery
 ## Variables
 
 | Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ | 
-| `v`         | Voltage across the component (between pin p and pin n).                         | V  | 
-| `i`         | Current flowing through the component (from pin p to pin n).                         | A  | 
-| `c`         |                          | --  | 
-| `stored_energy`         |                          | --  | 
-| `charge_power`         |                          | --  | 
+| ------------ | ----------------------------------- | ------ |
+| `v`         | Voltage across the component (between pin p and pin n).                         | V  |
+| `i`         | Current flowing through the component (from pin p to pin n).                         | A  |
+| `c`         |                          | --  |
+| `stored_energy`         |                          | --  |
+| `charge_power`         |                          | --  |
 """
-@component function DCDC_MPPT(; name, β=nothing, q=1.602176634e-19, K=1.380649e-23, hotel_load=50, capacity=4, power_rate=300)
-  __params = Any[]
-  __vars = Any[]
+@component function DCDC_MPPT(; name = nothing, var"β"=nothing, var"q"=1.602176634e-19, var"K"=1.380649e-23, var"hotel_load"=Float64(50), var"capacity"=Float64(4), var"power_rate"=Float64(300), __overrides = Dict{String, Any}())
+  isnothing(name) && throw(ArgumentError("""
+    The `name` keyword must be provided. Please consider using the `@named` macro,
+    like so:
+  
+    @named model = DCDC_MPPT()
+  """))
+
+  __overrides = Dict{String, Any}(__overrides)
+  __params = Symbolics.SymbolicT[]
+  __vars = Symbolics.SymbolicT[]
   __systems = System[]
-  __guesses = Dict()
-  __defaults = Dict()
-  __initialization_eqs = []
+  __guesses = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initial_conditions = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initialization_eqs = Equation[]
   __eqs = Equation[]
+  __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "β") && (β = pop!(__overrides, "β"))
+  haskey(__overrides, "q") && (q = pop!(__overrides, "q"))
+  haskey(__overrides, "K") && (K = pop!(__overrides, "K"))
+  haskey(__overrides, "hotel_load") && (hotel_load = pop!(__overrides, "hotel_load"))
+  haskey(__overrides, "capacity") && (capacity = pop!(__overrides, "capacity"))
+  haskey(__overrides, "power_rate") && (power_rate = pop!(__overrides, "power_rate"))
+
+  ### Structural Parameters (functions)
+
+  ### Structural Parameters (Final)
+
+  ### Path Parameters (functions)
+
+  ### Path Parameters (non-final)
+
+  ### Final Parameters (declarations)
+
+  ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  append!(__params, @parameters (β::Real = β))
-  append!(__params, @parameters (q::Real = q))
-  append!(__params, @parameters (K::Real = K))
-  append!(__params, @parameters (hotel_load::Real = hotel_load))
-  append!(__params, @parameters (capacity::Real = capacity))
-  append!(__params, @parameters (power_rate::Real = power_rate))
+  __local__β = β
+  append!(__params, @parameters (β::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, β, __local__β)
+  __local__q = q
+  append!(__params, @parameters (q::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, q, __local__q)
+  __local__K = K
+  append!(__params, @parameters (K::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, K, __local__K)
+  __local__hotel_load = hotel_load
+  append!(__params, @parameters (hotel_load::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, hotel_load, __local__hotel_load)
+  __local__capacity = capacity
+  append!(__params, @parameters (capacity::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, capacity, __local__capacity)
+  __local__power_rate = power_rate
+  append!(__params, @parameters (power_rate::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, power_rate, __local__power_rate)
 
-  ### Variables
+  ### Final Parameters (assignments)
+
+  ### Final Path Parameters
   append!(__vars, @variables (T(t)::Real), [input = true])
   append!(__vars, @variables (Vt(t)::Real), [input = true])
+
+  ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage across the component (between pin p and pin n)."])
   append!(__vars, @variables (i(t)::Real), [description = "Current flowing through the component (from pin p to pin n)."])
   append!(__vars, @variables (c(t)::Real))
   append!(__vars, @variables (stored_energy(t)::Real))
   append!(__vars, @variables (charge_power(t)::Real))
+
+  ### Variables (assignments)
+  __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
+  __ovr_v__initial = pop!(__overrides, "v.initial", nothing); isnothing(__ovr_v__initial) || (__initial_conditions[v] = __ovr_v__initial)
+  __ovr_v__guess = pop!(__overrides, "v.guess", nothing)
+  __ovr_i = pop!(__overrides, "i", nothing); isnothing(__ovr_i) || push!(__eqs, i ~ __ovr_i)
+  __ovr_i__initial = pop!(__overrides, "i.initial", nothing); isnothing(__ovr_i__initial) || (__initial_conditions[i] = __ovr_i__initial)
+  __ovr_i__guess = pop!(__overrides, "i.guess", nothing)
+  __ovr_c = pop!(__overrides, "c", nothing); isnothing(__ovr_c) || push!(__eqs, c ~ __ovr_c)
+  __ovr_c__initial = pop!(__overrides, "c.initial", nothing); isnothing(__ovr_c__initial) || (__initial_conditions[c] = __ovr_c__initial)
+  __ovr_c__guess = pop!(__overrides, "c.guess", nothing)
+  __ovr_stored_energy = pop!(__overrides, "stored_energy", nothing); isnothing(__ovr_stored_energy) || push!(__eqs, stored_energy ~ __ovr_stored_energy)
+  __ovr_stored_energy__initial = pop!(__overrides, "stored_energy.initial", nothing); isnothing(__ovr_stored_energy__initial) || (__initial_conditions[stored_energy] = __ovr_stored_energy__initial)
+  __ovr_stored_energy__guess = pop!(__overrides, "stored_energy.guess", nothing)
+  __ovr_charge_power = pop!(__overrides, "charge_power", nothing); isnothing(__ovr_charge_power) || push!(__eqs, charge_power ~ __ovr_charge_power)
+  __ovr_charge_power__initial = pop!(__overrides, "charge_power.initial", nothing); isnothing(__ovr_charge_power__initial) || (__initial_conditions[charge_power] = __ovr_charge_power__initial)
+  __ovr_charge_power__guess = pop!(__overrides, "charge_power.guess", nothing)
 
   ### Constants
   __constants = Any[]
@@ -70,9 +130,15 @@ A simple DC-DC converter with integrated MPPT# Idealized battery
   push!(__systems, @named p = __Dyad__Pin())
   push!(__systems, @named n = __Dyad__Pin())
 
-  ### Guesses
+  ### Check there are no unmatched overrides
+  isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
-  ### Defaults
+  ### Guesses
+  isnothing(__ovr_v__guess) || (__guesses[v] = __ovr_v__guess)
+  isnothing(__ovr_i__guess) || (__guesses[i] = __ovr_i__guess)
+  isnothing(__ovr_c__guess) || (__guesses[c] = __ovr_c__guess)
+  isnothing(__ovr_stored_energy__guess) || (__guesses[stored_energy] = __ovr_stored_energy__guess)
+  isnothing(__ovr_charge_power__guess) || (__guesses[charge_power] = __ovr_charge_power__guess)
 
   ### Initialization Equations
 
@@ -86,10 +152,9 @@ A simple DC-DC converter with integrated MPPT# Idealized battery
   push!(__eqs, log(max(i / v, 0.1)) - c * v ~ β)
   push!(__eqs, c ~ 1 / Vt)
   push!(__eqs, ModelingToolkit.D_nounits(stored_energy) ~ charge_power)
-  # line 27 = lower bound# line 28 = upper bound
-  push!(__eqs, charge_power ~ min(max(i * v - hotel_load, -power_rate * (tanh(10 * (stored_energy - 0.2)) + 1) / 2), power_rate * (tanh(10 * (-stored_energy + capacity)) + 1) / 2))
+  push!(__eqs, charge_power ~ min(max(i * v - hotel_load, -(power_rate * (tanh(10 * (stored_energy - 0.2)) + 1) / 2)), power_rate * (tanh(10 * (-stored_energy + capacity)) + 1) / 2))
 
   # Return completely constructed System
-  return System(__eqs, t, __vars, __params; systems=__systems, defaults=__defaults, guesses=__guesses, name, initialization_eqs=__initialization_eqs, assertions=__assertions)
+  return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
 export DCDC_MPPT

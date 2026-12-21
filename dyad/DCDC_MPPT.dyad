@@ -1,7 +1,7 @@
 # A simple DC-DC converter with integrated MPPT
 # Idealized battery
 component DCDC_MPPT
-  extends ElectricalComponents.OnePort
+  extends ElectricalComponents.Analog.Interfaces.OnePort
 
   parameter β::Real
   parameter q::Real = 1.602176634e-19

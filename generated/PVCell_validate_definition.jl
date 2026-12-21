@@ -5,9 +5,9 @@
 
 
 @doc Markdown.doc"""
-   PVCell_validate(; name, Rs, Rp, T, Gn, G, ipv_n, Ki, ΔT, a, Ns, Vocn, Iscn, Kv, k, q)
+   PVCell_validate(; name, Rs, Rp, T, Gn, G, ipv_n, Ki, ΔT, a, Ns, Vocn, Iscn, Kv, k, q, __overrides)
 
-## Parameters: 
+## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
@@ -36,58 +36,159 @@
 ## Variables
 
 | Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ | 
-| `ipv`         |                          | --  | 
-| `i0`         |                          | --  | 
-| `rolloff`         |                          | --  | 
-| `over_v`         |                          | --  | 
+| ------------ | ----------------------------------- | ------ |
+| `ipv`         |                          | --  |
+| `i0`         |                          | --  |
+| `rolloff`         |                          | --  |
+| `over_v`         |                          | --  |
 """
-@component function PVCell_validate(; name, Rs=0.221, Rp=415.405, T=300.15, Gn=1000, G=1000, ipv_n=8.214, Ki=0.0032, ΔT=nothing, a=1.3, Ns=54, Vocn=32.9, Iscn=8.21, Kv=-0.123, k=1.380649e-23, q=1.602176634e-19)
+@component function PVCell_validate(; name = nothing, var"Rs"=0.221, var"Rp"=415.405, var"T"=300.15, var"Gn"=Float64(1000), var"G"=Float64(1000), var"ipv_n"=8.214, var"Ki"=0.0032, var"ΔT"=nothing, var"a"=1.3, var"Ns"=Float64(54), var"Vocn"=32.9, var"Iscn"=8.21, var"Kv"=-0.123, var"k"=1.380649e-23, var"q"=1.602176634e-19, __overrides = Dict{String, Any}())
+  isnothing(name) && throw(ArgumentError("""
+    The `name` keyword must be provided. Please consider using the `@named` macro,
+    like so:
+  
+    @named model = PVCell_validate()
+  """))
+
+  __overrides = Dict{String, Any}(__overrides)
+  __params = Symbolics.SymbolicT[]
+  __vars = Symbolics.SymbolicT[]
+  __systems = System[]
+  __guesses = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initial_conditions = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initialization_eqs = Equation[]
+  __eqs = Equation[]
+  __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "Rs") && (Rs = pop!(__overrides, "Rs"))
+  haskey(__overrides, "Rp") && (Rp = pop!(__overrides, "Rp"))
+  haskey(__overrides, "T") && (T = pop!(__overrides, "T"))
+  haskey(__overrides, "Gn") && (Gn = pop!(__overrides, "Gn"))
+  haskey(__overrides, "G") && (G = pop!(__overrides, "G"))
+  haskey(__overrides, "ipv_n") && (ipv_n = pop!(__overrides, "ipv_n"))
+  haskey(__overrides, "Ki") && (Ki = pop!(__overrides, "Ki"))
+  haskey(__overrides, "ΔT") && (ΔT = pop!(__overrides, "ΔT"))
+  haskey(__overrides, "a") && (a = pop!(__overrides, "a"))
+  haskey(__overrides, "Ns") && (Ns = pop!(__overrides, "Ns"))
+  haskey(__overrides, "Vocn") && (Vocn = pop!(__overrides, "Vocn"))
+  haskey(__overrides, "Iscn") && (Iscn = pop!(__overrides, "Iscn"))
+  haskey(__overrides, "Kv") && (Kv = pop!(__overrides, "Kv"))
+  haskey(__overrides, "k") && (k = pop!(__overrides, "k"))
+  haskey(__overrides, "q") && (q = pop!(__overrides, "q"))
+
+  ### Structural Parameters (functions)
+
+  ### Structural Parameters (Final)
+
+  ### Path Parameters (functions)
+
+  ### Path Parameters (non-final)
+
+  ### Final Parameters (declarations)
+
+  ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __params = Any[]
-  append!(__params, @parameters (Rs::Float64 = Rs))
-  append!(__params, @parameters (Rp::Float64 = Rp))
-  append!(__params, @parameters (T::Float64 = T))
-  append!(__params, @parameters (Gn::Float64 = Gn))
-  append!(__params, @parameters (G::Float64 = G))
-  append!(__params, @parameters (ipv_n::Float64 = ipv_n))
-  append!(__params, @parameters (Ki::Float64 = Ki))
-  append!(__params, @parameters (ΔT::Float64 = ΔT))
-  append!(__params, @parameters (a::Float64 = a))
-  append!(__params, @parameters (Ns::Float64 = Ns))
-  append!(__params, @parameters (Vocn::Float64 = Vocn))
-  append!(__params, @parameters (Iscn::Float64 = Iscn))
-  append!(__params, @parameters (Kv::Float64 = Kv))
-  append!(__params, @parameters (k::Float64 = k))
-  append!(__params, @parameters (q::Float64 = q))
+  __local__Rs = Rs
+  append!(__params, @parameters (Rs::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Rs, __local__Rs)
+  __local__Rp = Rp
+  append!(__params, @parameters (Rp::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Rp, __local__Rp)
+  __local__T = T
+  append!(__params, @parameters (T::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T, __local__T)
+  __local__Gn = Gn
+  append!(__params, @parameters (Gn::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Gn, __local__Gn)
+  __local__G = G
+  append!(__params, @parameters (G::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, G, __local__G)
+  __local__ipv_n = ipv_n
+  append!(__params, @parameters (ipv_n::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, ipv_n, __local__ipv_n)
+  __local__Ki = Ki
+  append!(__params, @parameters (Ki::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Ki, __local__Ki)
+  __local__ΔT = ΔT
+  append!(__params, @parameters (ΔT::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, ΔT, __local__ΔT)
+  __local__a = a
+  append!(__params, @parameters (a::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, a, __local__a)
+  __local__Ns = Ns
+  append!(__params, @parameters (Ns::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Ns, __local__Ns)
+  __local__Vocn = Vocn
+  append!(__params, @parameters (Vocn::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Vocn, __local__Vocn)
+  __local__Iscn = Iscn
+  append!(__params, @parameters (Iscn::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Iscn, __local__Iscn)
+  __local__Kv = Kv
+  append!(__params, @parameters (Kv::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Kv, __local__Kv)
+  __local__k = k
+  append!(__params, @parameters (k::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, k, __local__k)
+  __local__q = q
+  append!(__params, @parameters (q::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, q, __local__q)
 
-  ### Variables
-  __vars = Any[]
-  append!(__vars, @variables Vt(t), [output = true])
-  append!(__vars, @variables (ipv(t)))
-  append!(__vars, @variables (i0(t)))
-  append!(__vars, @variables (rolloff(t)))
-  append!(__vars, @variables (over_v(t)))
+  ### Final Parameters (assignments)
+
+  ### Final Path Parameters
+  append!(__vars, @variables (Vt(t)::Real), [output = true])
+
+  ### Variables (declarations)
+  append!(__vars, @variables (ipv(t)::Real))
+  append!(__vars, @variables (i0(t)::Real))
+  append!(__vars, @variables (rolloff(t)::Real))
+  append!(__vars, @variables (over_v(t)::Real))
+
+  ### Variables (assignments)
+  __ovr_ipv = pop!(__overrides, "ipv", nothing); isnothing(__ovr_ipv) || push!(__eqs, ipv ~ __ovr_ipv)
+  __ovr_ipv__initial = pop!(__overrides, "ipv.initial", nothing); isnothing(__ovr_ipv__initial) || (__initial_conditions[ipv] = __ovr_ipv__initial)
+  __ovr_ipv__guess = pop!(__overrides, "ipv.guess", nothing)
+  __ovr_i0 = pop!(__overrides, "i0", nothing); isnothing(__ovr_i0) || push!(__eqs, i0 ~ __ovr_i0)
+  __ovr_i0__initial = pop!(__overrides, "i0.initial", nothing); isnothing(__ovr_i0__initial) || (__initial_conditions[i0] = __ovr_i0__initial)
+  __ovr_i0__guess = pop!(__overrides, "i0.guess", nothing)
+  __ovr_rolloff = pop!(__overrides, "rolloff", nothing); isnothing(__ovr_rolloff) || push!(__eqs, rolloff ~ __ovr_rolloff)
+  __ovr_rolloff__initial = pop!(__overrides, "rolloff.initial", nothing); isnothing(__ovr_rolloff__initial) || (__initial_conditions[rolloff] = __ovr_rolloff__initial)
+  __ovr_rolloff__guess = pop!(__overrides, "rolloff.guess", nothing)
+  __ovr_over_v = pop!(__overrides, "over_v", nothing); isnothing(__ovr_over_v) || push!(__eqs, over_v ~ __ovr_over_v)
+  __ovr_over_v__initial = pop!(__overrides, "over_v.initial", nothing); isnothing(__ovr_over_v__initial) || (__initial_conditions[over_v] = __ovr_over_v__initial)
+  __ovr_over_v__guess = pop!(__overrides, "over_v.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
-  __systems = ODESystem[]
   push!(__systems, @named p = __Dyad__Pin())
   push!(__systems, @named n = __Dyad__Pin())
-  push!(__systems, @named V = ElectricalComponents.VoltageSensor())
-  push!(__systems, @named Im = ElectricalComponents.CurrentSource())
+  # Subcomponent V of type ElectricalComponents.Analog.Sensors.VoltageSensor
+  __sub_V_overrides = __pop_subcomponent_overrides!(__overrides, "V")
+  push!(__systems, @named V = ElectricalComponents.Analog.Sensors.VoltageSensor(; __overrides = __sub_V_overrides))
+  # Subcomponent Im of type ElectricalComponents.Analog.Sources.CurrentSource
+  __sub_Im_overrides = __pop_subcomponent_overrides!(__overrides, "Im")
+  push!(__systems, @named Im = ElectricalComponents.Analog.Sources.CurrentSource(; __overrides = __sub_Im_overrides))
 
-  ### Defaults
-  __defaults = Dict()
+  ### Check there are no unmatched overrides
+  isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
+
+  ### Guesses
+  isnothing(__ovr_ipv__guess) || (__guesses[ipv] = __ovr_ipv__guess)
+  isnothing(__ovr_i0__guess) || (__guesses[i0] = __ovr_i0__guess)
+  isnothing(__ovr_rolloff__guess) || (__guesses[rolloff] = __ovr_rolloff__guess)
+  isnothing(__ovr_over_v__guess) || (__guesses[over_v] = __ovr_over_v__guess)
 
   ### Initialization Equations
-  __initialization_eqs = []
+
+  ### Assertions
+  __assertions = []
 
   ### Equations
-  __eqs = Equation[]
   push!(__eqs, ipv ~ G / Gn * (ipv_n + Ki * ΔT))
   push!(__eqs, Vt ~ Ns * (T + ΔT) * k / q)
   push!(__eqs, i0 ~ (Iscn + Ki * ΔT) / (exp((Vocn + Kv * ΔT) / (a * Vt)) - 1))
@@ -98,19 +199,7 @@
   push!(__eqs, connect(V.n, Im.p, n))
   push!(__eqs, connect(V.p, Im.n))
 
-  # Return completely constructed ODESystem
-  return ODESystem(__eqs, t, __vars, __params; systems=__systems, defaults=__defaults, name, initialization_eqs=__initialization_eqs)
+  # Return completely constructed System
+  return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
 export PVCell_validate
-
-Base.show(io::IO, a::MIME"image/svg+xml", t::typeof(PVCell_validate)) = print(io,
-  """<div style="height: 100%; width: 100%; background-color: white"><div style="margin: auto; height: 500px; width: 500px; padding: 200px"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000"
-    overflow="visible" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
-      <defs>
-        <filter id='red-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#ff0000" flood-opacity="0.5"/></filter>
-        <filter id='green-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#00ff00" flood-opacity="0.5"/></filter>
-        <filter id='blue-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#0000ff" flood-opacity="0.5"/></filter>
-        <filter id='drop-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="40" flood-opacity="0.5"/></filter>
-      </defs>
-    
-      </svg></div></div>""")

@@ -5,34 +5,20 @@
 
 
 @doc Markdown.doc"""
-   TempSensor(; name, G, A, T_ref, α, ϵ, σ, theta, sunlight)
+   TempSensor(; name, G, A, T_ref, α, ϵ, σ, theta, sunlight, __overrides)
 
-Temperature sensor model
-
-This temperature sensor uses the hardcoded orbital parameters in the module
-to compute the temperature on a solar panel at a given time in the orbit.
-For this to work the module defining this must have two 1-argument callables
-`theta_interp` and `sunlight_interp`.
-
-Some notes I have from writing this:
-- `using SpacePowerWorkshop: theta_interp(::Real)::Real` as suggested in the Dyad docs fails, \
-it's a lex and/or parse error but does not give me more information than that.
-- How do I declare a variable as output or input?  Do I really have to create a connector specifically for this?
-- Following on this, can connectors be nested?
-- The lack of comments is pretty annoying.
-
-## Parameters: 
+## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `G`         | solar irradiance at LEO orbit [W/m^2]                         | --  |   1361 |
-| `A`         | solar panel area [m^2]                         | --  |   5 |
-| `T_ref`         | reference temperature [K]                         | --  |   300 |
-| `α`         | absorptivity of panel                         | --  |   0.9 |
-| `ϵ`         | emissivity of panel                         | --  |   0.8 |
-| `σ`         | Stefan-Boltzmann constant [W/(m^2*K^4)]                         | --  |   5.67e-8 |
-| `theta`         | Interpolator for the angle between the solar panel normal and the Sun direction                         | --  |   theta_interp |
-| `sunlight`         | Interpolator for the sunlight intensity (0 to 1)                         | --  |   sunlight_interp |
+| `G`         |                          | --  |   1361 |
+| `A`         |                          | --  |   5 |
+| `T_ref`         |                          | --  |   300 |
+| `α`         |                          | --  |   0.9 |
+| `ϵ`         |                          | --  |   0.8 |
+| `σ`         |                          | --  |   5.67e-8 |
+| `theta`         |                          | --  |   theta_interp |
+| `sunlight`         |                          | --  |   sunlight_interp |
 
 ## Connectors
 
@@ -40,38 +26,92 @@ it's a lex and/or parse error but does not give me more information than that.
  * `T` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `time` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 """
-@component function TempSensor(; name, G=1361, A=5, T_ref=300, α=0.9, ϵ=0.8, σ=5.67e-8, theta=theta_interp, sunlight=sunlight_interp)
-  __params = Any[]
-  __vars = Any[]
+@component function TempSensor(; name = nothing, var"G"=Float64(1361), var"A"=Float64(5), var"T_ref"=Float64(300), var"α"=0.9, var"ϵ"=0.8, var"σ"=5.67e-8, var"theta"=theta_interp, var"sunlight"=sunlight_interp, __overrides = Dict{String, Any}())
+  isnothing(name) && throw(ArgumentError("""
+    The `name` keyword must be provided. Please consider using the `@named` macro,
+    like so:
+  
+    @named model = TempSensor()
+  """))
+
+  __overrides = Dict{String, Any}(__overrides)
+  __params = Symbolics.SymbolicT[]
+  __vars = Symbolics.SymbolicT[]
   __systems = System[]
-  __guesses = Dict()
-  __defaults = Dict()
-  __initialization_eqs = []
+  __guesses = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initial_conditions = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initialization_eqs = Equation[]
   __eqs = Equation[]
+  __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "G") && (G = pop!(__overrides, "G"))
+  haskey(__overrides, "A") && (A = pop!(__overrides, "A"))
+  haskey(__overrides, "T_ref") && (T_ref = pop!(__overrides, "T_ref"))
+  haskey(__overrides, "α") && (α = pop!(__overrides, "α"))
+  haskey(__overrides, "ϵ") && (ϵ = pop!(__overrides, "ϵ"))
+  haskey(__overrides, "σ") && (σ = pop!(__overrides, "σ"))
+  haskey(__overrides, "theta") && (theta = pop!(__overrides, "theta"))
+  haskey(__overrides, "sunlight") && (sunlight = pop!(__overrides, "sunlight"))
+
+  ### Structural Parameters (functions)
+
+  ### Structural Parameters (Final)
+
+  ### Path Parameters (functions)
+
+  ### Path Parameters (non-final)
+
+  ### Final Parameters (declarations)
+
+  ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  append!(__params, @parameters (G::Real = G), [description = "solar irradiance at LEO orbit [W/m^2]"])
-  append!(__params, @parameters (A::Real = A), [description = "solar panel area [m^2]"])
-  append!(__params, @parameters (T_ref::Real = T_ref), [description = "reference temperature [K]"])
-  append!(__params, @parameters (α::Real = α), [description = "absorptivity of panel"])
-  append!(__params, @parameters (ϵ::Real = ϵ), [description = "emissivity of panel"])
-  append!(__params, @parameters (σ::Real = σ), [description = "Stefan-Boltzmann constant [W/(m^2*K^4)]"])
-  append!(__params, @parameters theta(::Real)::Real = theta)
-  append!(__params, @parameters sunlight(::Real)::Real = sunlight)
+  __local__G = G
+  append!(__params, @parameters (G::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, G, __local__G)
+  __local__A = A
+  append!(__params, @parameters (A::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, A, __local__A)
+  __local__T_ref = T_ref
+  append!(__params, @parameters (T_ref::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_ref, __local__T_ref)
+  __local__α = α
+  append!(__params, @parameters (α::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, α, __local__α)
+  __local__ϵ = ϵ
+  append!(__params, @parameters (ϵ::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, ϵ, __local__ϵ)
+  __local__σ = σ
+  append!(__params, @parameters (σ::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, σ, __local__σ)
+  __local__theta = theta
+  append!(__params, @parameters theta(::Real)::Real)
+  __dyad_seed_parameter!(__initial_conditions, __bindings, theta, __local__theta)
+  __local__sunlight = sunlight
+  append!(__params, @parameters sunlight(::Real)::Real)
+  __dyad_seed_parameter!(__initial_conditions, __bindings, sunlight, __local__sunlight)
 
-  ### Variables
+  ### Final Parameters (assignments)
+
+  ### Final Path Parameters
   append!(__vars, @variables (G_eff(t)::Real), [output = true])
   append!(__vars, @variables (T(t)::Real), [output = true])
   append!(__vars, @variables (time(t)::Real), [input = true])
+
+  ### Variables (declarations)
+
+  ### Variables (assignments)
 
   ### Constants
   __constants = Any[]
 
   ### Components
 
-  ### Guesses
+  ### Check there are no unmatched overrides
+  isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
-  ### Defaults
+  ### Guesses
 
   ### Initialization Equations
 
@@ -79,12 +119,10 @@ it's a lex and/or parse error but does not give me more information than that.
   __assertions = []
 
   ### Equations
-  # Compute the effective solar irradiance
   push!(__eqs, G_eff ~ max(G * cos(theta(t)) * sunlight(t), 0))
-  # Compute the temperature
   push!(__eqs, T ~ max(((α * G_eff) / (ϵ * σ)) ^ (1 / 4), 125))
 
   # Return completely constructed System
-  return System(__eqs, t, __vars, __params; systems=__systems, defaults=__defaults, guesses=__guesses, name, initialization_eqs=__initialization_eqs, assertions=__assertions)
+  return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
 export TempSensor
