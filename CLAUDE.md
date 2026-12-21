@@ -4,69 +4,58 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-SpacePowerWorkshop.jl is a Julia package that simulates space-based solar power systems for satellites. It combines orbital mechanics, thermal modeling, and electrical component simulation using the Dyad domain-specific language.
+SpacePowerWorkshop.jl models a satellite's solar power subsystem with the Dyad modeling language, ModelingToolkit and SatelliteToolbox. It has two layers:
+
+- **Mission-level trade study** (`dyad/Mission*.dyad`, `src/mission/`, `apps/MissionTradeExplorer/`): orbit → array → battery → loads, requirement checks at worst-case seasons and end of life, sizing, trade grids and constellations.
+- **Workshop components** (`PVCell`, `SolarPanel`, `DCDC_MPPT`, `TempSensor`): circuit-level PV and MPPT models from the original webinar.
 
 ## Development Commands
 
+The package targets Dyad 3.6 (`[dyad] kernel` in Project.toml), which runs on Julia 1.13 from the `dyad-3.6.0` juliaup channel. Plain `julia` cannot load it.
+
 ```bash
-# Activate the package environment
-julia --project -e 'using Pkg; Pkg.activate(".")'
+export JULIAUP_SERVER="https://juliahub.com/juliabin"
+export JULIAUP_DEPOT_PATH="$HOME/.julia/juliaup-depots/juliahub.com"
 
-# Install dependencies
-julia --project -e 'using Pkg; Pkg.instantiate()'
+julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.instantiate()'
+julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.test()'
 
-# Run tests
-julia --project -e 'using Pkg; Pkg.test()'
+# Regenerate generated/ after editing any .dyad file
+JULIAUP_CHANNEL=dyad-3.6.0 dyad compile .
 
-# Run main simulation
-julia --project src/main.jl
+# Mission Trade Explorer (separate environment)
+julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/app.jl     # serve on :8080
+julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/render.jl  # PNG snapshot
 
-# Run interactive demo
-julia --project scripts/demo.jl
-
-# Run 3D visualization
-cd scripts/visualization && julia --project=../.. 3dplot.jl
+# Workshop demo and visualization
+julia +dyad-3.6.0 --project=scripts scripts/demo.jl
+cd scripts/visualization && julia +dyad-3.6.0 --project=. dashboard.jl
 ```
 
 ## Architecture
 
-### Core Components
+### Generated code
 
-1. **Dyad DSL Models** (`/dyad/`): Domain-specific component definitions that get compiled to Julia
-   - `TempSensor.dyad`: Thermal model accounting for solar irradiance and orbital conditions
-   - `PVCell.dyad`: Photovoltaic cell with nonlinear I-V characteristics
-   - `SolarPanel.dyad`: Complete solar panel system with MPPT
-   - `DCDC_MPPT.dyad`: DC-DC converter with Maximum Power Point Tracking
+`generated/` is written by the Dyad compiler. **Never edit it**; change the `.dyad` sources (or the hand-written Julia in `dyad/*.jl`) and run `dyad compile .`. `generated/module.jl` includes `dyad/module.jl`, which includes `dyad/orbit_environment.jl`.
 
-2. **Simulation Engine** (`/src/`):
-   - `SpacePowerWorkshop.jl`: Main module that exports all components
-   - `main.jl`: Primary simulation script that runs full orbital simulations
-   - `orbit_analysis.jl`: Orbital propagation and sun vector calculations using SatelliteToolbox
+### Mission model (Dyad)
 
-3. **Generated Code** (`/generated/`): Auto-generated Julia code from Dyad models - DO NOT EDIT MANUALLY
+- `dyad/MissionOrbit.dyad`: `external component OrbitEnvironment` (interface only) and `MissionOrbit`, whose parameter bindings derive inclination/node from altitude, local time of the descending node and date by calling SatelliteToolbox helpers (`sun_synchronous_inclination`, `raan_from_ltdn`, `raan_drift_rate`).
+- `dyad/orbit_environment.jl`: Julia implementation of `OrbitEnvironment`. An opaque `OrbitEphemeris` parameter (SatelliteToolbox J2 propagator, cached by time) is built by a `@register_symbolic` function in the parameter `bindings`, so `remake` with new orbit parameters rebuilds it. Outputs: Sun vector in LVLH, conical shadow fraction, beta, flux ratio, altitude, nadir·Sun.
+- `dyad/MissionPower.dyad`: `ArrayPointing` (mode is a numeric parameter 1–5 so it can change without recompiling), `SolarArray`, `ArrayThermal`, `Battery`, `PowerControlUnit`, `PowerLoads`, top-level `SatellitePowerSystem`, and the `ReferenceMission*` analyses.
+- Flags such as `sun_synchronous` and `payload_sunlit_only` are `Real` 1/0 parameters compared with `> 0.5`: Boolean parameters cannot be set through `remake`.
 
-### Key Design Patterns
+### Mission analysis (Julia, `src/mission/`)
 
-- **Component Hierarchy**: Dyad components compose into larger systems (PVCell → SolarPanel → SpacecraftPower)
-- **Time Interpolation**: Orbital data is interpolated for continuous-time differential equation solving
-- **Eclipse Detection**: Uses dot product of sun and position vectors to determine illumination
-- **Thermal-Electrical Coupling**: Temperature affects PV performance through temperature coefficients
+- `design.jl`: `MissionDesign` (engineer units), `PowerRequirements`, `MassModel`, `reference_mission()`.
+- `simulate.jl`: `mission_model()` compiles `SatellitePowerSystem` once (`simplify_model` + `ODEProblem`) and caches it; `simulate_case` remakes it per design/day/age; `case_metrics` summarises the orbits after a warm-up orbit.
+- `geometry.jl`: `orbit_elements`, `orbit_track` (for season scans and 3D views).
+- `evaluate.jl`: `season_scan`, `critical_days`, `evaluate_design`, `trade_study`, `size_array`, `size_battery`, `constellation_study`.
 
-### Critical Dependencies
+### Mission Trade Explorer
 
-- `ModelingToolkit`: Symbolic modeling and equation generation
-- `DifferentialEquations`: ODE/DAE solving for circuit simulations
-- `SatelliteToolbox`: Orbital mechanics and propagation
-- `DyadInterface`: Compiles `.dyad` files to Julia code
-- `ElectricalComponents`: Provides electrical component models
+`apps/MissionTradeExplorer/` has its own Project.toml with SpacePowerWorkshop as a `[sources]` path dependency. `explorer.jl` builds a backend-agnostic Makie figure; `app.jl` serves it with WGLMakie/Bonito. In Makie 0.24, update plot inputs with `obs[] = ...` (not `obs.val`), and give recipes like `barplot!` a single observable of points so x and y change together.
 
-### Simulation Flow
+### Workshop components
 
-1. Define orbital parameters (Keplerian elements)
-2. Propagate orbit over time period using SGP4 or J2
-3. Calculate sun vectors and eclipse conditions
-4. Run coupled thermal-electrical simulation
-5. Extract power generation, temperature, and battery state
-6. Visualize results with Makie
-
-When modifying simulations, ensure orbital data covers the full simulation timespan and handle eclipse transitions smoothly.
+`src/analysis/orbit_analysis.jl` precomputes an orbit and provides the `theta_interp` / `sunlight_interp` interpolators used by `TempSensor`; it is included before `generated/module.jl`.

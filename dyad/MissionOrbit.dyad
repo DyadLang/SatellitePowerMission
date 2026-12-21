@@ -1,0 +1,112 @@
+"""
+Orbit and Sun environment of a satellite, computed with SatelliteToolbox.jl.
+
+The satellite is propagated with SatelliteToolbox's J2 analytical propagator from
+mean Keplerian elements, and the Sun with its Astronomical-Almanac ephemeris, both
+in the mean-of-date frame. Earth's shadow uses a conical model with penumbra, so
+`sunlit` changes continuously through eclipse entry and exit.
+
+All Sun directions are unit vectors in the satellite's local orbital frame (LVLH):
+`x` along-track (about the velocity direction), `y` along the negative orbit normal,
+`z` towards nadir.
+
+Implemented in Julia (`dyad/orbit_environment.jl`); the propagator is rebuilt from
+the parameters whenever they change, so orbits can be swept without recompiling.
+"""
+external component OrbitEnvironment
+  "Sun unit vector, along-track component (LVLH x)"
+  sun_x = RealOutput()
+  "Sun unit vector, negative orbit-normal component (LVLH y)"
+  sun_y = RealOutput()
+  "Sun unit vector, nadir component (LVLH z)"
+  sun_z = RealOutput()
+  "Visible fraction of the solar disk: 1 in full Sun, 0 in umbra"
+  sunlit = RealOutput()
+  "Beta angle, between the orbit plane and the Sun direction [rad]"
+  beta = RealOutput()
+  "Solar flux relative to its value at 1 AU"
+  flux_ratio = RealOutput()
+  "Altitude above the Earth's equatorial radius [m]"
+  altitude = RealOutput()
+  "Cosine of the angle between nadir and the Sun direction"
+  nadir_sun_cos = RealOutput()
+  "Semi-major axis [m]"
+  parameter semi_major_axis::Real = 6928137.0
+  "Eccentricity"
+  parameter eccentricity::Real = 0.001
+  "Inclination [rad]"
+  parameter inclination::Real = 1.7034
+  "Right ascension of the ascending node at epoch [rad]"
+  parameter raan::Real = 0.0
+  "Argument of perigee [rad]"
+  parameter arg_perigee::Real = 0.0
+  "True anomaly at epoch [rad]"
+  parameter true_anomaly::Real = 0.0
+  "Epoch as a Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+relations
+end
+
+"""
+Mission orbit defined the way mission engineers specify it.
+
+A circular-ish LEO orbit given by altitude and either:
+- sun-synchronous: the inclination comes from the J2 sun-synchronous condition and
+  the node from the local time of the descending node (LTDN), or
+- inclined: an explicit inclination and the node at the mission start date, drifted
+  to the simulated date with the J2 node regression rate.
+
+`epoch` is the date being simulated (the season), so the same mission can be
+evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
+(SatelliteToolbox.jl).
+"""
+component MissionOrbit
+  "Sun unit vector, along-track component (LVLH x)"
+  sun_x = RealOutput()
+  "Sun unit vector, negative orbit-normal component (LVLH y)"
+  sun_y = RealOutput()
+  "Sun unit vector, nadir component (LVLH z)"
+  sun_z = RealOutput()
+  "Visible fraction of the solar disk"
+  sunlit = RealOutput()
+  "Beta angle [rad]"
+  beta = RealOutput()
+  "Solar flux relative to 1 AU"
+  flux_ratio = RealOutput()
+  "Orbit and Sun geometry from SatelliteToolbox"
+  env = OrbitEnvironment(semi_major_axis = semi_major_axis, eccentricity = eccentricity,
+                         inclination = inclination, raan = raan, epoch = epoch)
+  "Mean altitude [m]"
+  parameter altitude::Real = 550e3
+  "Eccentricity"
+  parameter eccentricity::Real = 0.001
+  "Sun-synchronous orbit (1) or explicit inclination (0)"
+  parameter sun_synchronous::Real = 1
+  "Local time of the descending node, hours (sun-synchronous orbits)"
+  parameter ltdn_hours::Real = 10.5
+  "Inclination in degrees (used when not sun-synchronous)"
+  parameter inclination_deg::Real = 51.6
+  "Node (RAAN) in degrees at the mission start (used when not sun-synchronous)"
+  parameter raan_deg::Real = 0.0
+  "Mission start, Julian date (UTC)"
+  parameter mission_start::Real = 2461041.5
+  "Date being simulated, Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+  "Semi-major axis [m]"
+  parameter semi_major_axis::Real = 6378137.0 + altitude
+  "Inclination [rad]"
+  parameter inclination::Real = ifelse(sun_synchronous > 0.5,
+                                       sun_synchronous_inclination(semi_major_axis, eccentricity),
+                                       deg2rad(inclination_deg))
+  "Node at the simulated date [rad]"
+  parameter raan::Real = ifelse(sun_synchronous > 0.5,
+                                raan_from_ltdn(ltdn_hours, epoch),
+                                deg2rad(raan_deg) + raan_drift_rate(semi_major_axis, eccentricity, inclination) * (epoch - mission_start) * 86400)
+relations
+  connect(env.sun_x, sun_x)
+  connect(env.sun_y, sun_y)
+  connect(env.sun_z, sun_z)
+  connect(env.sunlit, sunlit)
+  connect(env.beta, beta)
+  connect(env.flux_ratio, flux_ratio)
+end

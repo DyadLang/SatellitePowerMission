@@ -1,0 +1,377 @@
+"""
+How the solar array is pointed, and the resulting cosine of the Sun incidence angle.
+
+`mode` selects the attitude and array configuration (a numeric parameter so it can
+be traded without recompiling):
+
+1. Two-axis Sun tracking: the array always faces the Sun.
+2. Single-axis tracking about the orbit normal (the usual deployable wing with a
+   solar-array drive): incidence is limited by the beta angle.
+3. Body-mounted, zenith-facing (nadir-pointing spacecraft, panels on the top face).
+4. Body-mounted, facing the velocity direction (ram face).
+5. Body-mounted on the Sun-side face, normal to the orbit plane (suits dawn-dusk
+   sun-synchronous orbits).
+"""
+component ArrayPointing
+  "Sun unit vector, along-track (LVLH x)"
+  sun_x = RealInput()
+  "Sun unit vector, negative orbit normal (LVLH y)"
+  sun_y = RealInput()
+  "Sun unit vector, nadir (LVLH z)"
+  sun_z = RealInput()
+  "Cosine of the Sun incidence angle on the array (0 when the Sun is behind it)"
+  cos_incidence = RealOutput()
+  "Pointing mode (1 two-axis tracking, 2 single-axis tracking, 3 body-mounted zenith, 4 body-mounted ram, 5 body-mounted orbit normal)"
+  parameter mode::Real = 2
+relations
+  cos_incidence = ifelse(mode < 1.5, 1.0,
+                  ifelse(mode < 2.5, sqrt(sun_x^2 + sun_z^2),
+                  ifelse(mode < 3.5, max(-sun_z, 0.0),
+                  ifelse(mode < 4.5, max(sun_x, 0.0), abs(sun_y)))))
+end
+
+"""
+Solar array power from an efficiency model, the way arrays are sized at mission level
+(SMAD-style):
+
+P = S · (flux ratio) · (sunlit fraction) · cos θ · A · packing factor · η(T) · I_d · L_d
+
+- η(T) = η_BOL · (1 + temperature coefficient · (T − T_ref)): cell efficiency at the
+  array temperature
+- I_d: inherent losses (wiring, mismatch, assembly, shadowing)
+- L_d = (1 − annual degradation)^years: radiation and cycling life degradation,
+  so `mission_years = 0` is beginning of life (BOL) and the mission duration is
+  end of life (EOL)
+
+The output is the maximum-power-point power delivered to the power control unit.
+"""
+component SolarArray
+  "Cosine of the Sun incidence angle"
+  cos_incidence = RealInput()
+  "Visible fraction of the solar disk"
+  sunlit = RealInput()
+  "Solar flux relative to 1 AU"
+  flux_ratio = RealInput()
+  "Array temperature [K]"
+  temperature = RealInput()
+  "Electrical power at the maximum power point [W]"
+  power = RealOutput()
+  "Solar power absorbed by the array front face [W]"
+  absorbed = RealOutput()
+  "Array area [m²]"
+  parameter area::Real = 0.6
+  "Fraction of the array area covered by cells"
+  parameter packing_factor::Real = 0.9
+  "Cell efficiency at the reference temperature, beginning of life (triple-junction GaAs)"
+  parameter efficiency::Real = 0.295
+  "Relative change of efficiency per kelvin"
+  parameter temperature_coefficient::Real = -0.0022
+  "Reference temperature of the cell efficiency [K]"
+  parameter reference_temperature::Real = 301.15
+  "Inherent losses factor (wiring, mismatch, assembly)"
+  parameter inherent_degradation::Real = 0.9
+  "Power degradation per year in orbit"
+  parameter degradation_per_year::Real = 0.0275
+  "Years in orbit (0 = beginning of life)"
+  parameter mission_years::Real = 0.0
+  "Solar constant at 1 AU [W/m²]"
+  parameter solar_constant::Real = 1361.0
+  "Solar absorptivity of the array front face"
+  parameter absorptivity::Real = 0.92
+  "Incident solar irradiance on the array plane [W/m²]"
+  variable irradiance::Real
+  "Cell efficiency including temperature and degradation effects"
+  variable effective_efficiency::Real
+relations
+  irradiance = solar_constant * flux_ratio * sunlit * cos_incidence
+  effective_efficiency = max(efficiency * (1 + temperature_coefficient * (temperature - reference_temperature)), 0.0) * inherent_degradation * (1 - degradation_per_year)^mission_years
+  power = irradiance * area * packing_factor * effective_efficiency
+  absorbed = absorptivity * irradiance * area
+end
+
+"""
+Lumped thermal model of the solar array: one temperature node with the panel's heat
+capacity, absorbing sunlight on the front face and Earth infrared and albedo on the
+back, radiating to space from both faces. Electrical power taken out of the array is
+energy that is not turned into heat.
+
+C · A · dT/dt = Q_sun + q_earth · A − P_electrical − σ (ε_front + ε_back) A T⁴
+"""
+component ArrayThermal
+  "Absorbed solar power [W]"
+  absorbed = RealInput()
+  "Electrical power extracted from the array [W]"
+  electrical = RealInput()
+  "Visible fraction of the solar disk (scales the Earth albedo load)"
+  sunlit = RealInput()
+  "Array temperature [K]"
+  temperature = RealOutput()
+  "Array area [m²]"
+  parameter area::Real = 0.6
+  "Heat capacity per unit area [J/(m²·K)]"
+  parameter heat_capacity_per_area::Real = 2000.0
+  "Front-face infrared emissivity"
+  parameter emissivity_front::Real = 0.85
+  "Back-face infrared emissivity"
+  parameter emissivity_back::Real = 0.85
+  "Earth infrared flux absorbed by the back face [W/m²]"
+  parameter earth_ir_flux::Real = 60.0
+  "Earth albedo flux absorbed by the back face in sunlight [W/m²]"
+  parameter earth_albedo_flux::Real = 40.0
+  "Initial temperature [K]"
+  parameter initial_temperature::Real = 290.0
+  "Stefan–Boltzmann constant [W/(m²·K⁴)]"
+  parameter sigma::Real = 5.670374419e-8
+  variable T::Real
+relations
+  initial T = initial_temperature
+  heat_capacity_per_area * area * der(T) = absorbed + (earth_ir_flux + earth_albedo_flux * sunlit) * area - electrical - sigma * (emissivity_front + emissivity_back) * area * T^4
+  temperature = T
+end
+
+"""
+Battery as an energy store with a state of charge, separate charge and discharge
+efficiencies, and a capacity in watt-hours. `power` is the power at the battery
+terminals: positive while charging, negative while discharging.
+"""
+component Battery
+  "Terminal power, positive when charging [W]"
+  power = RealInput()
+  "State of charge (0–1)"
+  soc = RealOutput()
+  "Usable capacity [Wh]"
+  parameter capacity::Real = 160.0
+  "Charge efficiency"
+  parameter charge_efficiency::Real = 0.95
+  "Discharge efficiency"
+  parameter discharge_efficiency::Real = 0.95
+  "Initial state of charge"
+  parameter initial_soc::Real = 1.0
+  "Stored energy [J]"
+  variable energy::Real
+relations
+  initial energy = initial_soc * capacity * 3600
+  der(energy) = ifelse(power > 0, charge_efficiency * power, power / discharge_efficiency)
+  soc = energy / (capacity * 3600)
+end
+
+"""
+Power control and distribution unit with peak-power tracking.
+
+The array regulator delivers the array's maximum-power-point power (times the
+regulator efficiency) to the bus. Surplus charges the battery up to its charge-rate
+limit, with the charge current tapering to zero as the battery fills; whatever the
+battery cannot take is shunted. A deficit is drawn from the battery; if the battery is
+empty, the part of the load it cannot supply goes unserved.
+"""
+component PowerControlUnit
+  "Array power at the maximum power point [W]"
+  array_power = RealInput()
+  "Load power requested by the spacecraft [W]"
+  load_demand = RealInput()
+  "Battery state of charge"
+  soc = RealInput()
+  "Battery terminal power, positive when charging [W]"
+  battery_power = RealOutput()
+  "Load power actually supplied [W]"
+  load_served = RealOutput()
+  "Array power dumped in the shunt regulator [W]"
+  shunt_power = RealOutput()
+  "Array regulator (MPPT) efficiency"
+  parameter regulator_efficiency::Real = 0.95
+  "Maximum battery charge power [W]"
+  parameter max_charge_power::Real = 80.0
+  "State-of-charge band over which charging tapers off near full charge"
+  parameter charge_taper::Real = 0.03
+  "State-of-charge band over which the battery stops supplying near empty"
+  parameter empty_band::Real = 0.01
+  "Power from the array regulator onto the bus [W]"
+  variable bus_supply::Real
+  "Bus supply minus load demand [W]"
+  variable surplus::Real
+  "Fraction of the surplus the battery accepts (charge taper)"
+  variable charge_acceptance::Real
+  "Fraction of the deficit the battery can supply"
+  variable discharge_availability::Real
+relations
+  bus_supply = regulator_efficiency * array_power
+  surplus = bus_supply - load_demand
+  charge_acceptance = min(max((1 - soc) / charge_taper, 0.0), 1.0)
+  discharge_availability = min(max(soc / empty_band, 0.0), 1.0)
+  battery_power = ifelse(surplus > 0, min(surplus, max_charge_power) * charge_acceptance, surplus * discharge_availability)
+  load_served = ifelse(surplus > 0, load_demand, load_demand + surplus * (1 - discharge_availability))
+  shunt_power = ifelse(surplus > 0, surplus - battery_power, 0.0)
+end
+
+"""
+Spacecraft electrical loads for an Earth-observation mission.
+
+- Bus housekeeping (avionics, attitude control, communications receive, …): constant.
+- Survival heaters: on in eclipse.
+- Payload (imager): operates in sunlight for a duty cycle of the sunlit time
+  (or at any time when `payload_sunlit_only` is 0). It is shed when the battery
+  state of charge falls below `shed_soc`, the usual fault-protection response.
+"""
+component PowerLoads
+  "Visible fraction of the solar disk"
+  sunlit = RealInput()
+  "Battery state of charge"
+  soc = RealInput()
+  "Total load power requested from the bus [W]"
+  demand = RealOutput()
+  "Payload power the mission plan asks for (before load shedding) [W]"
+  payload_request = RealOutput()
+  "Payload power after load shedding [W]"
+  payload_enabled = RealOutput()
+  "Bus housekeeping power [W]"
+  parameter bus_power::Real = 45.0
+  "Eclipse heater power [W]"
+  parameter heater_power::Real = 10.0
+  "Payload power while operating [W]"
+  parameter payload_power::Real = 90.0
+  "Payload duty cycle (fraction of sunlit time, or of all time)"
+  parameter payload_duty::Real = 0.35
+  "Payload operates only in sunlight (1) or at any time (0)"
+  parameter payload_sunlit_only::Real = 1
+  "State of charge below which the payload is shed"
+  parameter shed_soc::Real = 0.5
+  "Width of the load-shedding transition in state of charge"
+  parameter shed_band::Real = 0.01
+  "Payload enable signal from fault protection (0 shed … 1 enabled)"
+  variable payload_enable::Real
+relations
+  payload_request = payload_power * payload_duty * ifelse(payload_sunlit_only > 0.5, sunlit, 1.0)
+  payload_enable = 0.5 + 0.5 * tanh((soc - shed_soc) / shed_band)
+  payload_enabled = payload_request * payload_enable
+  demand = bus_power + heater_power * (1 - sunlit) + payload_enabled
+end
+
+"""
+Satellite electrical power system in its mission orbit: the mission-level model.
+
+The orbit (SatelliteToolbox.jl through `MissionOrbit`) drives the Sun geometry and
+eclipses; the array pointing, solar array, array thermal model, power control unit,
+battery and loads close the energy balance. Cumulative energies are integrated so
+per-orbit energy balances can be read directly from the solution.
+
+Parameters are grouped as a mission engineer sets them: orbit and date, array
+configuration, battery, loads, and mission life.
+"""
+component SatellitePowerSystem
+  orbit = MissionOrbit(altitude = altitude, sun_synchronous = sun_synchronous,
+                       ltdn_hours = ltdn_hours, inclination_deg = inclination_deg,
+                       raan_deg = raan_deg, mission_start = mission_start, epoch = epoch)
+  pointing = ArrayPointing(mode = pointing_mode)
+  array = SolarArray(area = array_area, efficiency = cell_efficiency,
+                     degradation_per_year = degradation_per_year, mission_years = mission_years)
+  thermal = ArrayThermal(area = array_area)
+  pcu = PowerControlUnit(regulator_efficiency = regulator_efficiency,
+                         max_charge_power = max_charge_rate * battery_capacity)
+  battery = Battery(capacity = battery_capacity, initial_soc = initial_soc)
+  loads = PowerLoads(bus_power = bus_power, heater_power = heater_power,
+                     payload_power = payload_power, payload_duty = payload_duty,
+                     shed_soc = shed_soc)
+
+  "Mean altitude [m]"
+  parameter altitude::Real = 550e3
+  "Sun-synchronous orbit (1) or explicit inclination (0)"
+  parameter sun_synchronous::Real = 1
+  "Local time of the descending node, hours (sun-synchronous)"
+  parameter ltdn_hours::Real = 10.5
+  "Inclination in degrees (when not sun-synchronous)"
+  parameter inclination_deg::Real = 51.6
+  "Node in degrees at mission start (when not sun-synchronous)"
+  parameter raan_deg::Real = 0.0
+  "Mission start, Julian date (UTC)"
+  parameter mission_start::Real = 2461041.5
+  "Date being simulated, Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+  "Array pointing mode (see ArrayPointing)"
+  parameter pointing_mode::Real = 2
+  "Solar array area [m²]"
+  parameter array_area::Real = 0.6
+  "Cell efficiency at beginning of life"
+  parameter cell_efficiency::Real = 0.295
+  "Array power degradation per year"
+  parameter degradation_per_year::Real = 0.0275
+  "Years in orbit at the simulated date (0 = beginning of life)"
+  parameter mission_years::Real = 0.0
+  "Array regulator efficiency"
+  parameter regulator_efficiency::Real = 0.95
+  "Battery usable capacity [Wh]"
+  parameter battery_capacity::Real = 160.0
+  "Maximum charge rate, as a fraction of capacity per hour (C-rate)"
+  parameter max_charge_rate::Real = 0.5
+  "Battery state of charge at the start of the simulation"
+  parameter initial_soc::Real = 1.0
+  "Bus housekeeping power [W]"
+  parameter bus_power::Real = 45.0
+  "Eclipse heater power [W]"
+  parameter heater_power::Real = 10.0
+  "Payload power while operating [W]"
+  parameter payload_power::Real = 90.0
+  "Payload duty cycle in sunlight"
+  parameter payload_duty::Real = 0.35
+  "State of charge below which the payload is shed"
+  parameter shed_soc::Real = 0.5
+
+  "Cumulative array energy at the maximum power point [J]"
+  variable array_energy::Real
+  "Cumulative load energy requested [J]"
+  variable load_energy_requested::Real
+  "Cumulative load energy supplied [J]"
+  variable load_energy_served::Real
+  "Cumulative payload energy the mission plan asked for [J]"
+  variable payload_energy_requested::Real
+  "Cumulative payload energy after load shedding [J]"
+  variable payload_energy_enabled::Real
+  "Cumulative energy dumped in the shunt [J]"
+  variable shunt_energy::Real
+relations
+  connect(orbit.sun_x, pointing.sun_x)
+  connect(orbit.sun_y, pointing.sun_y)
+  connect(orbit.sun_z, pointing.sun_z)
+  connect(pointing.cos_incidence, array.cos_incidence)
+  connect(orbit.sunlit, array.sunlit)
+  connect(orbit.flux_ratio, array.flux_ratio)
+  connect(thermal.temperature, array.temperature)
+  connect(array.absorbed, thermal.absorbed)
+  connect(array.power, thermal.electrical)
+  connect(orbit.sunlit, thermal.sunlit)
+  connect(array.power, pcu.array_power)
+  connect(loads.demand, pcu.load_demand)
+  connect(battery.soc, pcu.soc)
+  connect(pcu.battery_power, battery.power)
+  connect(orbit.sunlit, loads.sunlit)
+  connect(battery.soc, loads.soc)
+
+  initial array_energy = 0
+  initial load_energy_requested = 0
+  initial load_energy_served = 0
+  initial payload_energy_requested = 0
+  initial payload_energy_enabled = 0
+  initial shunt_energy = 0
+  der(array_energy) = array.power
+  der(load_energy_requested) = loads.demand
+  der(load_energy_served) = pcu.load_served
+  der(payload_energy_requested) = loads.payload_request
+  der(payload_energy_enabled) = loads.payload_enabled
+  der(shunt_energy) = pcu.shunt_power
+end
+
+"""
+Reference mission, three orbits starting on the mission start date at beginning of
+life: a 550 km, 10:30 sun-synchronous Earth-observation satellite.
+"""
+analysis ReferenceMissionTransient
+  extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
+  model = SatellitePowerSystem()
+end
+
+"""
+Reference mission at end of life (5 years).
+"""
+analysis ReferenceMissionEndOfLife
+  extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
+  model = SatellitePowerSystem(mission_years = 5.0)
+end

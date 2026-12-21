@@ -8,6 +8,8 @@ using ModelingToolkit
 import Markdown
 using ModelingToolkit: t_nounits as t
 using OrdinaryDiffEqDefault
+using DyadInterface: ODEAlg, DEVerbosity, OptimizationLevel, SpecializationLevel
+using ModelingToolkit: SymbolicT, toggle_namespacing
 using RuntimeGeneratedFunctions
 RuntimeGeneratedFunctions.init(@__MODULE__)
 
@@ -203,10 +205,21 @@ component.
 end
 
 
+include("ArrayPointing_definition.jl")
+include("ArrayThermal_definition.jl")
+include("Battery_definition.jl")
 include("DCDC_MPPT_definition.jl")
+include("MissionOrbit_definition.jl")
+include("OrbitEnvironment_definition.jl")
 include("PVCellValidation_definition.jl")
 include("PVCell_definition.jl")
 include("PVCell_validate_definition.jl")
+include("PowerControlUnit_definition.jl")
+include("PowerLoads_definition.jl")
+include("ReferenceMissionEndOfLife_definition.jl")
+include("ReferenceMissionTransient_definition.jl")
+include("SatellitePowerSystem_definition.jl")
+include("SolarArray_definition.jl")
 include("SolarPanelSimple_definition.jl")
 include("SolarPanel_definition.jl")
 include("TempSensor_definition.jl")

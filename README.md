@@ -1,19 +1,23 @@
 # SpacePowerWorkshop.jl
 
-A Julia package for simulating a space-based solar power system, combining orbital mechanics from [SatelliteToolbox.jl](https://github.com/JuliaSpace/SatelliteToolbox.jl), thermal modeling, and electrical component simulation using the [Dyad](https://help.juliahub.com/dyad/dev) modeling language.
+A Julia package for designing a satellite's solar power subsystem, combining orbital mechanics from [SatelliteToolbox.jl](https://github.com/JuliaSpace/SatelliteToolbox.jl), thermal modeling, and electrical component simulation using the [Dyad](https://help.juliahub.com/dyad/dev) modeling language.
 
-Presented in the [Power Subsystem Design for Small Satellites in Julia](https://juliahub.com/company/resources/power-subsystem-design-for-small-satellites-webinar) webinar by [JuliaHub](https://juliahub.com).
+Originally presented in the [Power Subsystem Design for Small Satellites in Julia](https://juliahub.com/company/resources/power-subsystem-design-for-small-satellites-webinar) webinar by [JuliaHub](https://juliahub.com), it now also carries a **mission-level trade study**: from orbit, array, battery and load choices to requirement margins, sizing and constellation-level mass.
+
+![Mission Trade Explorer](assets/mission_trade_explorer.png)
 
 ## What is this thing?
 
 This package contains:
-- Dyad components for modeling a power system fed by a solar panel on a satellite
-- Julia code for simulating the satellite's orbit and the angle of the satellite with respect to the Sun
+- **Mission-level Dyad model** (`dyad/MissionOrbit.dyad`, `dyad/MissionPower.dyad`): a satellite power system (solar array, array thermal model, battery, power control unit, loads) driven by an orbit environment that wraps SatelliteToolbox in a Dyad component
+- **Mission analysis layer** (`src/mission/`): requirement checks at worst-case seasons and at end of life, array and battery sizing, trade studies and constellation studies
+- **Mission Trade Explorer** (`apps/MissionTradeExplorer/`): a separate WGLMakie web app for exploring the trade space
+- **Workshop components** (`dyad/PVCell.dyad`, `SolarPanel.dyad`, `DCDC_MPPT.dyad`, `TempSensor.dyad`): circuit-level photovoltaic and MPPT models from the webinar
 
-Additionally, in the `scripts/` directory, you will find:
-- `demo.jl`: Shows how to run the models defined here
+In the `scripts/` directory you will find:
+- `demo.jl`: Shows how to run the workshop models
 - `visualization/simple.jl`: Visualizes the satellite's orbit using Makie.jl and GeoMakie.jl
-- `visualization/dashboard.jl`: A 3D visualization of the satellite's orbit and power generation dynamics, plus ground track and satellite perspective.  This is the most useful visualization for the workshop.
+- `visualization/dashboard.jl`: A 3D visualization of the satellite's orbit and power generation dynamics, plus ground track and satellite perspective
 
 ## Installation
 
@@ -21,6 +25,8 @@ You will need to set up the [Dyad](https://help.juliahub.com/dyad/dev/) product 
 - [a JuliaHub account](https://juliahub.com/ui)
 - [installing Dyad Studio, a VS Code extension](https://help.juliahub.com/dyad/dev/installation.html) — this package targets **Dyad 3.6** (Julia 1.13)
 - having the `DyadRegistry` available and using the JuliaHub package server (`JULIA_PKG_SERVER="https://juliahub.com"`), which Dyad Studio will set up automatically for you
+
+Dyad Studio installs a `dyad-3.6.0` juliaup channel; run Julia from it with `julia +dyad-3.6.0` (the commands below assume it).
 
 This package is available through the [Dyad Community Registry](https://github.com/DyadLang/DyadCommunityRegistry).
 Simply run this code in a Julia REPL:
@@ -35,24 +41,93 @@ using Pkg
 Pkg.add("SpacePowerWorkshop")
 ```
 
-Alternatively, you can clone the repository and install the dependencies manually:
+Alternatively, clone the repository and instantiate it:
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/SpacePowerWorkshop.jl.git
+git clone https://github.com/JuliaComputing/SpacePowerWorkshop.jl.git
 cd SpacePowerWorkshop.jl
-
-# Activate the package environment
-julia --project -e 'using Pkg; Pkg.activate(".")'
-
-# Install dependencies
-julia --project -e 'using Pkg; Pkg.instantiate()'
+julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.instantiate()'
 ```
 
-## Components
+After changing any `.dyad` file, regenerate `generated/` with the Dyad compiler (`dyad compile .`, or Dyad Studio does it on save). Never edit `generated/` by hand.
 
-### Dyad Components
+## Mission-level analysis
 
-The package includes several pre-built components defined in the Dyad DSL:
+### The reference mission
+
+A generic small Earth-observation satellite, in the style of SMAD / *Space Mission Engineering* examples:
+
+| | |
+|---|---|
+| Orbit | 550 km sun-synchronous, 10:30 local time of the descending node |
+| Mission | 5 years from 1 January 2026 |
+| Solar array | single-axis tracking deployable wing, 0.6 m², 29.5 % triple-junction GaAs |
+| Battery | 160 Wh Li-ion |
+| Loads | 45 W bus, 10 W eclipse heaters, 90 W imager at 35 % duty in sunlight |
+
+### Requirements
+
+Checked at the worst-case seasons of the year (longest eclipse, extreme beta angles, aphelion); power at end of life, temperatures at beginning and end of life:
+
+| Requirement | Default |
+|---|---|
+| Battery depth of discharge | ≤ 30 % |
+| Battery recharged every orbit | peak state of charge ≥ 98 % |
+| Payload energy delivered (no load shedding) | ≥ 99 % |
+| Array temperature | −150 °C … +110 °C |
+
+### The Dyad model
+
+`SatellitePowerSystem` composes:
+
+- `MissionOrbit`: orbit parameters a mission engineer sets (altitude, sun-synchronous or not, local time of the node, inclination, mission start). Inclination and node are derived through SatelliteToolbox functions in parameter bindings.
+- `OrbitEnvironment`: an **external component**, declared in Dyad and implemented in Julia (`dyad/orbit_environment.jl`). It propagates the orbit with SatelliteToolbox's J2 propagator and outputs the Sun direction in the orbital frame, a conical (penumbra) shadow function, the beta angle, solar flux, and altitude.
+- `ArrayPointing`: incidence for two-axis tracking, single-axis tracking, or body-mounted arrays on the zenith, ram or orbit-normal faces.
+- `SolarArray`: efficiency model with temperature coefficient, inherent degradation and life degradation.
+- `ArrayThermal`: array temperature from absorbed sunlight, Earth infrared, albedo and radiation from both faces.
+- `Battery`, `PowerControlUnit` (regulator efficiency, charge limit and taper, shunt) and `PowerLoads` (bus, heaters, payload duty, load shedding).
+
+Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in milliseconds.
+
+Two analyses come with the Dyad model: `ReferenceMissionTransient` (beginning of life) and `ReferenceMissionEndOfLife`.
+
+### From Julia
+
+```julia
+using SpacePowerWorkshop
+
+d = reference_mission()
+ev = evaluate_design(d)                        # requirement scorecard at worst cases
+size_array(d)                                  # smallest array that closes, m²
+size_battery(d)                                # smallest battery that closes, Wh
+update(d; pointing = :body_orbit_normal) |> size_array
+
+ts = trade_study(d; x = :array_area => 0.3:0.1:1.2,
+                    y = :battery_capacity => 80:20:240)
+map(feasible, ts.evaluations)
+
+cs = constellation_study(update(d; planes = 3, sats_per_plane = 4))
+cs.required_area, cs.fleet_power_mass_common, cs.fleet_power_mass_tailored
+```
+
+The first evaluation compiles the model (about a minute); after that a full evaluation (six cases) takes about 0.1 s.
+
+### Mission Trade Explorer
+
+```bash
+julia +dyad-3.6.0 --project=apps/MissionTradeExplorer -e 'using Pkg; Pkg.instantiate()'
+julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/app.jl
+```
+
+then open http://localhost:8080. Set the orbit, array pointing and size, battery, loads and constellation on the left, then:
+
+- **Evaluate design**: requirement scorecard, worst-case orbit timelines, the season scan and the orbit view
+- **Size array**: the smallest array that closes, by bisection
+- **Trade study**: array area × battery capacity grid, with the feasibility boundary and the lightest feasible design; click a cell to load it
+- **Constellation**: the array each plane needs, and fleet power-subsystem mass for one common design versus arrays tailored per plane
+
+`apps/MissionTradeExplorer/render.jl` saves a static snapshot with CairoMakie.
+
+## Workshop components
 
 - **TempSensor**: Thermal model accounting for solar irradiance and orbital conditions
 - **PVCell**: Photovoltaic cell with nonlinear I-V characteristics
@@ -67,25 +142,23 @@ Launch the interactive 3D dashboard to visualize satellite orbits and power gene
 ```bash
 cd scripts/visualization
 # make sure this project is instantiated first
-julia --project=. dashboard.jl
+julia +dyad-3.6.0 --project=. dashboard.jl
 ```
-
-Features:
-- Real-time orbital position tracking
-- Power generation graphs
-- Eclipse detection visualization
-- Interactive camera controls
 
 ## Project Structure
 
 ```
 SpacePowerWorkshop.jl/
-├── dyad/                    # Dyad DSL component definitions
-├── generated/               # Auto-generated Julia code
-├── src/                     # Core Julia source code
+├── dyad/                       # Dyad component definitions
+│   ├── MissionOrbit.dyad       #   orbit + SatelliteToolbox external component
+│   ├── MissionPower.dyad       #   satellite power system + analyses
+│   └── orbit_environment.jl    #   Julia implementation of OrbitEnvironment
+├── generated/                  # Generated by the Dyad compiler — do not edit
+├── src/
 │   ├── SpacePowerWorkshop.jl
-│   ├── main.jl
-│   └── analysis/
-├── scripts/                 # Demo and visualization scripts
-└── test/                    # Test suite
+│   ├── mission/                # requirements, sizing, trades, constellations
+│   └── analysis/               # orbit data for the workshop components
+├── apps/MissionTradeExplorer/  # WGLMakie trade-space app (own environment)
+├── scripts/                    # workshop demo and visualization scripts
+└── test/                       # test suite
 ```
