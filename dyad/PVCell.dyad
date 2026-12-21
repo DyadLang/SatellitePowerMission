@@ -17,8 +17,8 @@ component PVCell
 
     p = Pin()
     n = Pin()
-    V = ElectricalComponents.VoltageSensor()
-    Im = ElectricalComponents.CurrentSource()
+    V = ElectricalComponents.Analog.Sensors.VoltageSensor()
+    Im = ElectricalComponents.Analog.Sources.CurrentSource()
 
     T_reading = RealInput()
     G = RealInput()
@@ -66,8 +66,8 @@ component PVCell_validate
 
     p = Pin()
     n = Pin()
-    V = ElectricalComponents.VoltageSensor()
-    Im = ElectricalComponents.CurrentSource()
+    V = ElectricalComponents.Analog.Sensors.VoltageSensor()
+    Im = ElectricalComponents.Analog.Sources.CurrentSource()
 
     variable ipv::Real
     variable i0::Real
@@ -92,9 +92,9 @@ end
 
 component PVCellValidation
     cell = PVCell_validate()
-    vref = ElectricalComponents.VoltageSource()
-    i = ElectricalComponents.CurrentSensor()
-    ground = ElectricalComponents.Ground()
+    vref = ElectricalComponents.Analog.Sources.VoltageSource()
+    i = ElectricalComponents.Analog.Sensors.CurrentSensor()
+    ground = ElectricalComponents.Analog.Basic.Ground()
 
 relations
     connect(ground.g, cell.n, vref.n)

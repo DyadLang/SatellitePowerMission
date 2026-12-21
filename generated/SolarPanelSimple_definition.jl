@@ -5,9 +5,9 @@
 
 
 @doc Markdown.doc"""
-   SolarPanelSimple(; name, G, A, η_ref, T_ref, β, α, ϵ, σ)
+   SolarPanelSimple(; name, G, A, η_ref, T_ref, β, α, ϵ, σ, __overrides)
 
-## Parameters: 
+## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
@@ -28,66 +28,130 @@
 ## Variables
 
 | Name         | Description                         | Units  | 
-| ------------ | ----------------------------------- | ------ | 
-| `G_eff`         |                          | --  | 
-| `T`         |                          | K  | 
-| `η`         |                          | --  | 
-| `P`         |                          | --  | 
+| ------------ | ----------------------------------- | ------ |
+| `G_eff`         |                          | --  |
+| `T`         |                          | K  |
+| `η`         |                          | --  |
+| `P`         |                          | --  |
 """
-@component function SolarPanelSimple(; name, G=1361, A=5, η_ref=0.3, T_ref=300, β=0.004, α=0.9, ϵ=0.8, σ=5.67e-8)
+@component function SolarPanelSimple(; name = nothing, var"G"=Float64(1361), var"A"=Float64(5), var"η_ref"=0.3, var"T_ref"=Float64(300), var"β"=0.004, var"α"=0.9, var"ϵ"=0.8, var"σ"=5.67e-8, __overrides = Dict{String, Any}())
+  isnothing(name) && throw(ArgumentError("""
+    The `name` keyword must be provided. Please consider using the `@named` macro,
+    like so:
+  
+    @named model = SolarPanelSimple()
+  """))
+
+  __overrides = Dict{String, Any}(__overrides)
+  __params = Symbolics.SymbolicT[]
+  __vars = Symbolics.SymbolicT[]
+  __systems = System[]
+  __guesses = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initial_conditions = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+  __initialization_eqs = Equation[]
+  __eqs = Equation[]
+  __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
+
+  ### Keyword argument overrides
+  haskey(__overrides, "G") && (G = pop!(__overrides, "G"))
+  haskey(__overrides, "A") && (A = pop!(__overrides, "A"))
+  haskey(__overrides, "η_ref") && (η_ref = pop!(__overrides, "η_ref"))
+  haskey(__overrides, "T_ref") && (T_ref = pop!(__overrides, "T_ref"))
+  haskey(__overrides, "β") && (β = pop!(__overrides, "β"))
+  haskey(__overrides, "α") && (α = pop!(__overrides, "α"))
+  haskey(__overrides, "ϵ") && (ϵ = pop!(__overrides, "ϵ"))
+  haskey(__overrides, "σ") && (σ = pop!(__overrides, "σ"))
+
+  ### Structural Parameters (functions)
+
+  ### Structural Parameters (Final)
+
+  ### Path Parameters (functions)
+
+  ### Path Parameters (non-final)
+
+  ### Final Parameters (declarations)
+
+  ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __params = Any[]
-  append!(__params, @parameters (G::Float64 = G))
-  append!(__params, @parameters (A::Float64 = A))
-  append!(__params, @parameters (η_ref::Float64 = η_ref))
-  append!(__params, @parameters (T_ref::Float64 = T_ref))
-  append!(__params, @parameters (β::Float64 = β))
-  append!(__params, @parameters (α::Float64 = α))
-  append!(__params, @parameters (ϵ::Float64 = ϵ))
-  append!(__params, @parameters (σ::Float64 = σ))
+  __local__G = G
+  append!(__params, @parameters (G::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, G, __local__G)
+  __local__A = A
+  append!(__params, @parameters (A::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, A, __local__A)
+  __local__η_ref = η_ref
+  append!(__params, @parameters (η_ref::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, η_ref, __local__η_ref)
+  __local__T_ref = T_ref
+  append!(__params, @parameters (T_ref::Real), [bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_ref, __local__T_ref)
+  __local__β = β
+  append!(__params, @parameters (β::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, β, __local__β)
+  __local__α = α
+  append!(__params, @parameters (α::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, α, __local__α)
+  __local__ϵ = ϵ
+  append!(__params, @parameters (ϵ::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, ϵ, __local__ϵ)
+  __local__σ = σ
+  append!(__params, @parameters (σ::Real))
+  __dyad_seed_parameter!(__initial_conditions, __bindings, σ, __local__σ)
 
-  ### Variables
-  __vars = Any[]
-  append!(__vars, @variables θ(t), [input = true])
-  append!(__vars, @variables in_sunlight(t), [input = true])
-  append!(__vars, @variables (G_eff(t)))
-  append!(__vars, @variables (T(t)))
-  append!(__vars, @variables (η(t)))
-  append!(__vars, @variables (P(t)))
+  ### Final Parameters (assignments)
+
+  ### Final Path Parameters
+  append!(__vars, @variables (θ(t)::Real), [input = true])
+  append!(__vars, @variables (in_sunlight(t)::Real), [input = true])
+
+  ### Variables (declarations)
+  append!(__vars, @variables (G_eff(t)::Real))
+  append!(__vars, @variables (T(t)::Real))
+  append!(__vars, @variables (η(t)::Real))
+  append!(__vars, @variables (P(t)::Real))
+
+  ### Variables (assignments)
+  __ovr_G_eff = pop!(__overrides, "G_eff", nothing); isnothing(__ovr_G_eff) || push!(__eqs, G_eff ~ __ovr_G_eff)
+  __ovr_G_eff__initial = pop!(__overrides, "G_eff.initial", nothing); isnothing(__ovr_G_eff__initial) || (__initial_conditions[G_eff] = __ovr_G_eff__initial)
+  __ovr_G_eff__guess = pop!(__overrides, "G_eff.guess", nothing)
+  __ovr_T = pop!(__overrides, "T", nothing); isnothing(__ovr_T) || push!(__eqs, T ~ __ovr_T)
+  __ovr_T__initial = pop!(__overrides, "T.initial", nothing); isnothing(__ovr_T__initial) || (__initial_conditions[T] = __ovr_T__initial)
+  __ovr_T__guess = pop!(__overrides, "T.guess", nothing)
+  __ovr_η = pop!(__overrides, "η", nothing); isnothing(__ovr_η) || push!(__eqs, η ~ __ovr_η)
+  __ovr_η__initial = pop!(__overrides, "η.initial", nothing); isnothing(__ovr_η__initial) || (__initial_conditions[η] = __ovr_η__initial)
+  __ovr_η__guess = pop!(__overrides, "η.guess", nothing)
+  __ovr_P = pop!(__overrides, "P", nothing); isnothing(__ovr_P) || push!(__eqs, P ~ __ovr_P)
+  __ovr_P__initial = pop!(__overrides, "P.initial", nothing); isnothing(__ovr_P__initial) || (__initial_conditions[P] = __ovr_P__initial)
+  __ovr_P__guess = pop!(__overrides, "P.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
-  __systems = ODESystem[]
 
-  ### Defaults
-  __defaults = Dict()
+  ### Check there are no unmatched overrides
+  isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
+
+  ### Guesses
+  isnothing(__ovr_G_eff__guess) || (__guesses[G_eff] = __ovr_G_eff__guess)
+  isnothing(__ovr_T__guess) || (__guesses[T] = __ovr_T__guess)
+  isnothing(__ovr_η__guess) || (__guesses[η] = __ovr_η__guess)
+  isnothing(__ovr_P__guess) || (__guesses[P] = __ovr_P__guess)
 
   ### Initialization Equations
-  __initialization_eqs = []
+
+  ### Assertions
+  __assertions = []
 
   ### Equations
-  __eqs = Equation[]
   push!(__eqs, T ~ ((α * G_eff) / (ϵ * σ)) ^ (1 / 4))
   push!(__eqs, G_eff ~ max(G * cos(θ) * in_sunlight, 0))
   push!(__eqs, η ~ η_ref * (1 - β * (T - T_ref)))
   push!(__eqs, P ~ G_eff * A * η)
 
-  # Return completely constructed ODESystem
-  return ODESystem(__eqs, t, __vars, __params; systems=__systems, defaults=__defaults, name, initialization_eqs=__initialization_eqs)
+  # Return completely constructed System
+  return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
 export SolarPanelSimple
-
-Base.show(io::IO, a::MIME"image/svg+xml", t::typeof(SolarPanelSimple)) = print(io,
-  """<div style="height: 100%; width: 100%; background-color: white"><div style="margin: auto; height: 500px; width: 500px; padding: 200px"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000"
-    overflow="visible" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
-      <defs>
-        <filter id='red-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#ff0000" flood-opacity="0.5"/></filter>
-        <filter id='green-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#00ff00" flood-opacity="0.5"/></filter>
-        <filter id='blue-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="100" flood-color="#0000ff" flood-opacity="0.5"/></filter>
-        <filter id='drop-shadow' color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="40" flood-opacity="0.5"/></filter>
-      </defs>
-    
-      </svg></div></div>""")

@@ -1,8 +1,8 @@
 component SolarPanel
     cell = PVCell()
     converter = DCDC_MPPT()
-    i = ElectricalComponents.CurrentSensor()
-    ground = ElectricalComponents.Ground()
+    i = ElectricalComponents.Analog.Sensors.CurrentSensor()
+    ground = ElectricalComponents.Analog.Basic.Ground()
     temp = TempSensor()
 relations
     connect(ground.g, cell.n, converter.n)

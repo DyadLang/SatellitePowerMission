@@ -1,5 +1,5 @@
 
-using Example1
+using SpacePowerWorkshop
 using Test
     
 include("../generated/tests.jl")
