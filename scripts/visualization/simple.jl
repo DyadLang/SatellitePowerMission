@@ -18,12 +18,12 @@ if !isfile("eso0932a.tif")
 end
 # NASA full-earth blue marble in July.
 # [acknowledgment](https://visibleearth.nasa.gov/images/74092/july-blue-marble-next-generation)
-if !isfile("bluemarble.png")
-    download("https://eoimages.gsfc.nasa.gov/images/imagerecords/76000/76487/world.200406.3x5400x2700.png", "bluemarble.png")
+if !isfile("bluemarble.jpg")
+    download("https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/june/world.200406.3x5400x2700.jpg", "bluemarble.jpg")
 end
 # Load these images into memory as matrices of RGB
 using FileIO, ImageIO
-blue_marble_img = load("bluemarble.png")
+blue_marble_img = load("bluemarble.jpg")
 starry_background_img = load("eso0932a.tif")
 
 # Finally, we run a simulation of the solar cell so we can show a dashboard of the power output.
@@ -62,17 +62,15 @@ ax = GlobeAxis(fig[1, 1]; show_axis = false, height = 600, width = 600)
 earth_plt = meshimage!(
     ax, -180..180, -90..90, blue_marble_img;
     uv_transform = :rotr90,
-    shading = Makie.MultiLightShading
+    shading = true
 )
 background_plt = meshimage!(
     ax, -180..180, -90..90, starry_background_img; 
     uv_transform = :rotr90, zlevel = 2e8,
-    shading = NoShading
+    shading = NoShading,
+    # keep the star sphere out of the camera fit, so the camera stays inside it
+    xautolimits = false, yautolimits = false, zautolimits = false,
 )
-# BUG SECTION
-# 1. The geomakie meshimage recipe does not propagate shading
-only(earth_plt.plots).shading[] = Makie.MultiLightShading
-# END BUG SECTION
 
 fig
 
@@ -114,7 +112,7 @@ satellite_trajectory_plt = plotlist!(ax.scene, satellite_trajectory_spec)
 # Since we set up this observable update chain, 
 # updating the time observable will cause a cascade of updates
 # down to the rest of the observables.
-@time record(fig, "earth_rotations.mp4", LinRange(2, 4, 2000); framerate = 60, update = false) do t_days
+@time record(fig, "earth_rotations.mp4", LinRange(2, 4, 2000); framerate = 60) do t_days
     t_seconds = t_days * 86400
     # Update the relative time Observable
     # This cascades and updates all of the other observables,

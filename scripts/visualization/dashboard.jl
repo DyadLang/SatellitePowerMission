@@ -21,12 +21,12 @@ if !isfile("eso0932a.tif")
 end
 # NASA full-earth blue marble in July.
 # [acknowledgment](https://visibleearth.nasa.gov/images/74092/july-blue-marble-next-generation)
-if !isfile("bluemarble.png")
-    download("https://eoimages.gsfc.nasa.gov/images/imagerecords/76000/76487/world.200406.3x5400x2700.png", "bluemarble.png")
+if !isfile("bluemarble.jpg")
+    download("https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/june/world.200406.3x5400x2700.jpg", "bluemarble.jpg")
 end
 # Load these images into memory as matrices of RGB
 using FileIO, ImageIO
-blue_marble_img = load("bluemarble.png")
+blue_marble_img = load("bluemarble.jpg")
 starry_background_img = load("eso0932a.tif")
 
 # Finally, we run a simulation of the solar cell so we can show a dashboard of the power output.
@@ -65,36 +65,24 @@ ax = GlobeAxis(fig[1, 1]; show_axis = false, width = 600, halign = :left, tellhe
 earth_plt = meshimage!(
     ax, -180..180, -90..90, blue_marble_img;
     uv_transform = :rotr90,
-    shading = Makie.MultiLightShading
+    shading = true
 )
 background_plt = meshimage!(
     ax, -180..180, -90..90, starry_background_img; 
     uv_transform = :rotr90, zlevel = 2e8,
-    shading = NoShading
+    shading = NoShading,
+    # keep the star sphere out of the camera fit, so the camera stays inside it
+    xautolimits = false, yautolimits = false, zautolimits = false,
 )
-# BUG SECTION
-# 1. The geomakie meshimage recipe does not propagate shading
-only(earth_plt.plots).shading[] = Makie.MultiLightShading
-# END BUG SECTION
 
 # ### View point for overview plot
 # We want to look down at the earth from some point in space,
 # usually centered on a point on the earth.  Since JuliaCon is coming up,
 # let's look at Pittsburgh.
 pittsburgh_lonlat = (-79.9428, 40.4432)
-pittsburgh_ecef = GeoMakie.Geodesy.ECEFfromLLA(GeoMakie.wgs84)(
-        GeoMakie.Geodesy.LLA(; 
-        lon = pittsburgh_lonlat[1], 
-        lat = pittsburgh_lonlat[2], 
-        alt = 2e7
-    )
-)
-# Now, we update the camera to look at Pittsburgh.
-cc = cameracontrols(ax.scene)
-cc.eyeposition[] = pittsburgh_ecef
-cc.lookat[] = Vec3d(0,0,0)
-cc.upvector[] = Vec3d(0,0,1)
-Makie.update_cam!(ax.scene, cc)
+# Now, we point the camera at Pittsburgh from 20,000 km up.  Setting this through
+# the GlobeAxis (rather than the raw camera) keeps it across limit resets.
+Makie.update_cam!(ax; longlat = pittsburgh_lonlat, altitude = 2e7)
 
 # ## Satellite animation and Observables
 time_rel = Observable(0.001)
