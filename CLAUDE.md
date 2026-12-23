@@ -26,7 +26,6 @@ JULIAUP_CHANNEL=dyad-3.6.0 dyad compile .
 # Mission Trade Explorer (separate environment)
 julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/app.jl     # serve on :8080
 julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/render.jl  # PNG snapshot
-julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/test_assistant.jl  # offline test of Ask Claude
 
 # Workshop demo and visualization
 julia +dyad-3.6.0 --project=scripts scripts/demo.jl
@@ -60,7 +59,3 @@ cd scripts/visualization && julia +dyad-3.6.0 --project=. dashboard.jl
 ### Workshop components
 
 `src/analysis/orbit_analysis.jl` precomputes an orbit and provides the `theta_interp` / `sunlight_interp` interpolators used by `TempSensor`; it is included before `generated/module.jl`.
-
-### Ask Claude (question box)
-
-`apps/MissionTradeExplorer/assistant.jl` calls the Messages API over HTTP.jl (no Julia SDK): `claude-opus-5-5`, effort `medium`, `fallbacks: "default"` with the `server-side-fallback-2026-07-01` beta, a cached system prompt built from the `dyad/Mission*.dyad`, `dyad/orbit_environment.jl` and `src/mission/*.jl` sources, and tools that the explorer's `run_tool` dispatches to the analysis API. The history is append-only (preserved thinking); a failed turn is rolled back whole. Credentials: `ANTHROPIC_API_KEY`, else `ant auth print-credentials --access-token`. `test_assistant.jl` tests the loop offline with a fake transport.

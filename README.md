@@ -124,19 +124,8 @@ then open http://localhost:8080. Set the orbit, array pointing and size, battery
 - **Size array**: the smallest array that closes, by bisection
 - **Trade study**: array area × battery capacity grid, with the feasibility boundary and the lightest feasible design; click a cell to load it
 - **Constellation**: the array each plane needs, and fleet power-subsystem mass for one common design versus arrays tailored per plane
-- **Ask about this analysis**: a question box answered by Claude (see below)
 
 `apps/MissionTradeExplorer/render.jl` saves a static snapshot with CairoMakie.
-
-#### Asking Claude about the analysis
-
-The question box sends your question to Claude (`claude-opus-5-5`) together with the full Dyad mission model and analysis sources and the app's current state: the design, the on-screen evaluation, and any trade or constellation study you ran. Claude answers by running the analysis through tools (`evaluate_design`, `size_component`, `trade_study`, `constellation_study`, `season_scan`), so numbers in its answers come from the model. It can also load a design into the app (`apply_design`) when you ask it to. Follow-up questions keep the conversation; **New conversation** starts over.
-
-Credentials: run `ant auth login` once (the Anthropic CLI; the app asks it for a short-lived token), or set `ANTHROPIC_API_KEY`, before starting the app. If Claude Code warns that its own `/login` is expiring or has ended, run `/login` there first, or Claude Code may switch to this sign-in and bill the conversation to that Console organization.
-
-Questions, the app state and the model sources are sent to the Anthropic API. Check that this fits your data-handling rules before using it with real programme data.
-
-`apps/MissionTradeExplorer/test_assistant.jl` tests the question loop offline with a scripted stand-in for the API.
 
 ## Workshop components
 

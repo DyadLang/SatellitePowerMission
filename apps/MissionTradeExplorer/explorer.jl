@@ -43,8 +43,6 @@ explorer_theme() = Theme(
 
 const POINTING_KEYS = collect(keys(POINTING_MODES))
 
-include("assistant.jl")
-
 # ── Small helpers ──────────────────────────────────────────────────────────────
 _fmt(x; digits = 1) = string(round(x; digits))
 _clock(h) = string(lpad(floor(Int, h), 2, '0'), ":", lpad(round(Int, 60 * (h - floor(h))) % 60, 2, '0'))
@@ -73,9 +71,8 @@ buttons run the requirement evaluation, array sizing, the array × battery trade
 study and the constellation study.
 """
 function build_explorer(; design::MissionDesign = reference_mission(),
-        requirements::PowerRequirements = PowerRequirements(), size = (1680, 1240),
-        run_studies::Bool = false, question::Union{Nothing, String} = nothing,
-        assistant_transport = http_transport)
+        requirements::PowerRequirements = PowerRequirements(), size = (1680, 1020),
+        run_studies::Bool = false)
     set_theme!(explorer_theme())
     fig = Figure(; size)
 
@@ -127,28 +124,26 @@ function build_explorer(; design::MissionDesign = reference_mission(),
     Label(controls[14, 1], status; color = INK2, halign = :left, word_wrap = true, width = 280)
     rowgap!(controls, 6)
 
-    # Fields without a widget (and the mission start) live here; `apply_design` can change them
-    base = Ref(design)
     current_design() = MissionDesign(;
         name = "Explorer design",
         altitude_km = orbit_sliders.sliders[1].value[],
         sun_synchronous = sso_toggle.active[],
         ltdn_hours = orbit_sliders.sliders[2].value[],
         inclination_deg = orbit_sliders.sliders[3].value[],
-        raan_deg = base[].raan_deg,
-        mission_start = base[].mission_start,
+        raan_deg = design.raan_deg,
+        mission_start = design.mission_start,
         mission_years = orbit_sliders.sliders[4].value[],
         pointing = pointing_menu.selection[],
         array_area = array_sliders.sliders[1].value[],
         cell_efficiency = array_sliders.sliders[2].value[],
-        degradation_per_year = base[].degradation_per_year,
+        degradation_per_year = design.degradation_per_year,
         battery_capacity = array_sliders.sliders[3].value[],
-        max_charge_rate = base[].max_charge_rate,
+        max_charge_rate = design.max_charge_rate,
         bus_power = load_sliders.sliders[1].value[],
-        heater_power = base[].heater_power,
+        heater_power = design.heater_power,
         payload_power = load_sliders.sliders[2].value[],
         payload_duty = load_sliders.sliders[3].value[],
-        shed_soc = base[].shed_soc,
+        shed_soc = design.shed_soc,
         planes = con_sliders.sliders[1].value[],
         sats_per_plane = con_sliders.sliders[2].value[])
 
@@ -182,25 +177,11 @@ function build_explorer(; design::MissionDesign = reference_mission(),
     Label(right[4, 3], con_note; color = INK2, halign = :left, valign = :top,
         justification = :left, word_wrap = true, tellwidth = false)
 
-    # Row 5: ask Claude about the analysis
-    ask_grid = right[5, 1:4] = GridLayout(tellwidth = false, valign = :top)
-    Label(ask_grid[1, 1], "Ask about this analysis"; font = :bold, halign = :left)
-    question_box = Textbox(ask_grid[1, 2];
-        placeholder = "e.g. Why does a dawn-dusk plane need more array with a single-axis wing?",
-        width = 760, reset_on_defocus = false, halign = :left)
-    btn_ask = Button(ask_grid[1, 3]; label = "Ask Claude", width = 110)
-    btn_new = Button(ask_grid[1, 4]; label = "New conversation", width = 150)
-    answer = Observable("Claude answers from the Dyad model and the analysis on this page, running new cases when it needs to.")
-    Label(ask_grid[2, 1:4], answer; halign = :left, valign = :top, justification = :left,
-        word_wrap = true, tellwidth = false, color = INK)
-    colgap!(ask_grid, 10); rowgap!(ask_grid, 8)
-
     colsize!(fig.layout, 1, Fixed(300))
     colsize!(right, 1, Relative(0.30))
     colsize!(right, 3, Relative(0.32))
-    rowsize!(right, 1, Relative(0.26))
-    rowsize!(right, 4, Relative(0.18))
-    rowsize!(right, 5, Fixed(190))
+    rowsize!(right, 1, Relative(0.30))
+    rowsize!(right, 4, Relative(0.22))
 
     # ── Globe ──────────────────────────────────────────────────────────────────
     track_sun = Observable(Point3f[])
@@ -295,9 +276,7 @@ function build_explorer(; design::MissionDesign = reference_mission(),
     end
 
     # ── Updates ────────────────────────────────────────────────────────────────
-    last_eval = Ref{Any}(nothing); last_trade = Ref{Any}(nothing); last_con = Ref{Any}(nothing)
     function show_evaluation!(d, ev)
-        last_eval[] = ev
         feasible_now = feasible(ev)
         headline[] = feasible_now ? "✔ Design closes" : "✘ Design does not close"
         headline_color[] = feasible_now ? GOOD : CRITICAL
@@ -409,7 +388,6 @@ function build_explorer(; design::MissionDesign = reference_mission(),
         xs = collect(range(max(0.1, 0.4d.array_area), 2.0d.array_area; length = 7))
         ys = collect(range(max(40.0, 0.4d.battery_capacity), 2.0d.battery_capacity; length = 7))
         ts = trade_study(d, requirements; x = :array_area => xs, y = :battery_capacity => ys)
-        last_trade[] = trade_dict(ts)
         ok = map(feasible, ts.evaluations)
         mass = map(e -> feasible(e) ? e.mass.total : NaN, ts.evaluations)
         trade_x[] = xs; trade_y[] = ys
@@ -447,7 +425,6 @@ function build_explorer(; design::MissionDesign = reference_mission(),
     function run_constellation_study()
         d = current_design()
         cs = constellation_study(d, requirements)
-        last_con[] = constellation_dict(cs)
         labels = [d.sun_synchronous ? _clock(p.ltdn_hours) : "Ω $(round(Int, p.raan_deg))°" for p in cs.planes]
         areas = [A === nothing ? NaN : A for A in cs.required_area]
         con_bars[] = [Point2f(k, a) for (k, a) in enumerate(areas)]
@@ -477,102 +454,6 @@ function build_explorer(; design::MissionDesign = reference_mission(),
     on(_ -> evaluate!(), pointing_menu.selection)
     on(_ -> evaluate!(), sso_toggle.active)
 
-    # ── Claude: tools that run the analysis, and the question box ──────────────
-    "Move the widgets to design `d` (fields without a widget go into `base`)."
-    function load_design!(d)
-        base[] = d
-        set_close_to!(orbit_sliders.sliders[1], d.altitude_km)
-        set_close_to!(orbit_sliders.sliders[2], d.ltdn_hours)
-        set_close_to!(orbit_sliders.sliders[3], d.inclination_deg)
-        set_close_to!(orbit_sliders.sliders[4], d.mission_years)
-        set_close_to!(array_sliders.sliders[1], d.array_area)
-        set_close_to!(array_sliders.sliders[2], d.cell_efficiency)
-        set_close_to!(array_sliders.sliders[3], d.battery_capacity)
-        set_close_to!(load_sliders.sliders[1], d.bus_power)
-        set_close_to!(load_sliders.sliders[2], d.payload_power)
-        set_close_to!(load_sliders.sliders[3], d.payload_duty)
-        set_close_to!(con_sliders.sliders[1], d.planes)
-        set_close_to!(con_sliders.sliders[2], d.sats_per_plane)
-        # These two re-evaluate through their own handlers, which return early while
-        # another task is running; the caller evaluates once afterwards.
-        sso_toggle.active[] == d.sun_synchronous || (sso_toggle.active[] = d.sun_synchronous)
-        k = findfirst(==(d.pointing), POINTING_KEYS)
-        pointing_menu.i_selected[] == k || (pointing_menu.i_selected[] = k)
-        return nothing
-    end
-
-    function run_tool(name, input)
-        d = apply_changes(current_design(), get(input, "changes", nothing))
-        if name == "evaluate_design"
-            return evaluation_dict(evaluate_design(d, requirements))
-        elseif name == "size_component"
-            comp = get(input, "component", "")
-            comp in ("array", "battery") || throw(ArgumentError("`component` must be \"array\" or \"battery\""))
-            v = comp == "array" ? size_array(d, requirements) : size_battery(d, requirements)
-            return Dict("component" => comp, "minimum" => _r(v), "unit" => comp == "array" ? "m²" : "Wh",
-                "note" => v === nothing ? "nothing up to the search limit meets the requirements" : "smallest value meeting all requirements, other fields fixed",
-                "design" => design_dict(d))
-        elseif name == "trade_study"
-            xf, yf = String(input["x_field"]), String(input["y_field"])
-            (xf in TRADE_AXES && yf in TRADE_AXES && xf != yf) ||
-                throw(ArgumentError("x_field and y_field must be two different fields from $(join(TRADE_AXES, ", "))"))
-            xv, yv = input["x_values"], input["y_values"]
-            (1 <= length(xv) <= 8 && 1 <= length(yv) <= 8) || throw(ArgumentError("Use 1 to 8 values per axis"))
-            for v in xv; apply_changes(d, Dict(xf => v)); end      # validates types and ranges
-            for v in yv; apply_changes(d, Dict(yf => v)); end
-            ts = trade_study(d, requirements; x = Symbol(xf) => Float64.(xv), y = Symbol(yf) => Float64.(yv))
-            return trade_dict(ts)
-        elseif name == "constellation_study"
-            cs = constellation_study(d, requirements; size = get(input, "size_arrays", false) === true)
-            return constellation_dict(cs)
-        elseif name == "season_scan"
-            return season_dict(d)
-        elseif name == "apply_design"
-            load_design!(d)
-            d2 = current_design()
-            ev = evaluate_design(d2, requirements)
-            show_evaluation!(d2, ev)
-            return Dict("loaded" => true,
-                "note" => "Sliders snap to their steps, so the loaded design may differ slightly from the request.",
-                "evaluation" => evaluation_dict(ev))
-        end
-        throw(ArgumentError("Unknown tool `$name`"))
-    end
-
-    app_state() = Dict{String, Any}(
-        "current_design_on_widgets" => design_dict(current_design()),
-        "requirements" => requirements_dict(requirements),
-        "latest_on_screen_evaluation" => last_eval[] === nothing ? nothing : evaluation_dict(last_eval[]),
-        "latest_trade_study_on_screen" => last_trade[],
-        "latest_constellation_study_on_screen" => last_con[])
-
-    assistant = Ref{Any}(nothing)
-    function answer_question(q)
-        assistant[] === nothing && (assistant[] = ClaudeAssistant(run_tool; transport = assistant_transport))
-        answer[] = string("Q: ", q, "\n\nClaude is thinking…")
-        text, used = try
-            ask!(assistant[], q, app_state(); progress = m -> (status[] = m))
-        catch err
-            answer[] = string("Q: ", q, "\n\nCould not get an answer: ", sprint(showerror, err))
-            return "Claude request failed"
-        end
-        ran = isempty(used) ? "" : string("\n\n[analysis run: ",
-            join(["$n" * (count(==(n), used) > 1 ? " ×$(count(==(n), used))" : "") for n in unique(used)], ", "), "]")
-        answer[] = string("Q: ", q, "\n\n", text, ran)
-        return "Claude answered"
-    end
-    function ask_claude!(q)
-        q = strip(something(q, ""))
-        isempty(q) && return
-        run_task(() -> answer_question(q), "Asking Claude…")
-    end
-    on(q -> ask_claude!(q), question_box.stored_string)
-    on(_ -> ask_claude!(question_box.displayed_string[]), btn_ask.clicks)
-    on(btn_new.clicks) do _
-        assistant[] === nothing || reset!(assistant[])
-        answer[] = "New conversation. Claude answers from the Dyad model and the analysis on this page."
-    end
-
     # Initial state
     d0 = current_design()
     show_evaluation!(d0, evaluate_design(d0, requirements))
@@ -581,9 +462,6 @@ function build_explorer(; design::MissionDesign = reference_mission(),
         run_trade_study()
         msg = run_constellation_study()
         status[] = "Reference mission · " * msg
-    end
-    if question !== nothing  # for tests and snapshots: ask synchronously
-        status[] = answer_question(question)
     end
 
     return fig
