@@ -51,9 +51,9 @@
   __constants = Any[]
 
   ### Components
-  # Subcomponent cell of type SpacePowerWorkshop.PVCell_validate
+  # Subcomponent cell of type SatellitePowerMission.PVCell_validate
   __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
-  push!(__systems, @named cell = SpacePowerWorkshop.PVCell_validate(; __overrides = __sub_cell_overrides))
+  push!(__systems, @named cell = SatellitePowerMission.PVCell_validate(; __overrides = __sub_cell_overrides))
   # Subcomponent vref of type ElectricalComponents.Analog.Sources.VoltageSource
   __sub_vref_overrides = __pop_subcomponent_overrides!(__overrides, "vref")
   push!(__systems, @named vref = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_vref_overrides))

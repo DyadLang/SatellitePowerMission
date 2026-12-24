@@ -3,8 +3,8 @@ using GLMakie, GeoMakie
 using SatelliteToolbox, SatelliteToolboxTransformations
 using DataInterpolations: LinearInterpolation
 
-using SpacePowerWorkshop
-using SpacePowerWorkshop: jd_to_gmst, date_to_jd
+using SatellitePowerMission
+using SatellitePowerMission: jd_to_gmst, date_to_jd
 
 using LinearAlgebra, Dates
 
@@ -32,7 +32,7 @@ using ModelingToolkit, DyadInterface
 prob = ODEProblem(
     panel, 
     [panel.converter.β => -28, panel.converter.stored_energy => 1], # parameter overrides
-    (0.0, SpacePowerWorkshop.end_time);                             # time span
+    (0.0, SatellitePowerMission.end_time);                             # time span
     guesses = [panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1]
 )
 sol = solve(prob; dtmax=0.001)
@@ -49,9 +49,9 @@ eop = SatelliteToolboxTransformations.fetch_iers_eop()
 sat_pos_ecef = @. SatelliteToolboxTransformations.r_eci_to_ecef(
     (TEME(),),
     (ITRF(),),
-    SpacePowerWorkshop.times, # times in julian date
+    SatellitePowerMission.times, # times in julian date
     (eop,)
-) * SpacePowerWorkshop.sat_pos
+) * SatellitePowerMission.sat_pos
 
 # sun_light = Makie.DirectionalLight(Colors.WP_A |> RGBf, direction_from_sun_to_earth)
 fig = with_theme(theme_dark()) do
@@ -85,7 +85,7 @@ satellite_trajectory = lift(time_rel) do t
 end
 
 sunlight_fraction = lift(time_rel) do t
-    SpacePowerWorkshop.sunlight_interp(t)
+    SatellitePowerMission.sunlight_interp(t)
 end
 
 satellite_marker_plt = scatter!(

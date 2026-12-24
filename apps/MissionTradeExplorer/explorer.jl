@@ -11,8 +11,8 @@ export build_explorer, explorer_theme
 using Makie
 using LinearAlgebra: cross, normalize
 using Dates: Date
-using SpacePowerWorkshop
-using SpacePowerWorkshop: EARTH_RADIUS
+using SatellitePowerMission
+using SatellitePowerMission: EARTH_RADIUS
 
 # ── Palette (light chart surface) ──────────────────────────────────────────────
 const SURFACE = colorant"#ffffff"

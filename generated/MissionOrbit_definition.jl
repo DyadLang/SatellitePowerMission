@@ -145,9 +145,9 @@ evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
   __constants = Any[]
 
   ### Components
-  # Subcomponent env of type SpacePowerWorkshop.OrbitEnvironment
+  # Subcomponent env of type SatellitePowerMission.OrbitEnvironment
   __sub_env_overrides = __pop_subcomponent_overrides!(__overrides, "env")
-  push!(__systems, @named env = SpacePowerWorkshop.OrbitEnvironment(; semi_major_axis=semi_major_axis, eccentricity=eccentricity, inclination=inclination, raan=raan, epoch=epoch, __symbol_overrides(__sub_env_overrides)...))
+  push!(__systems, @named env = SatellitePowerMission.OrbitEnvironment(; semi_major_axis=semi_major_axis, eccentricity=eccentricity, inclination=inclination, raan=raan, epoch=epoch, __symbol_overrides(__sub_env_overrides)...))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

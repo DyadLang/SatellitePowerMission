@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="spm-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131A33"/><stop offset="1" stop-color="#05070F"/></linearGradient>
+    <linearGradient id="spm-panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FC3F7"/><stop offset="1" stop-color="#1565C0"/></linearGradient>
+    <linearGradient id="spm-earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#29B6F6"/><stop offset="1" stop-color="#1B5E20"/></linearGradient>
+    <clipPath id="spm-clip"><rect x="6" y="6" width="116" height="116" rx="22"/></clipPath>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="22" fill="url(#spm-bg)"/>
+  <g clip-path="url(#spm-clip)">
+    <circle cx="64" cy="158" r="62" fill="url(#spm-earth)"/>
+    <circle cx="64" cy="158" r="62" fill="none" stroke="#81D4FA" stroke-width="2"/>
+    <g stroke="#FFB300" stroke-width="3.5" stroke-linecap="round"><path d="M46 28 L54 30 M41 40 L48 45 M28 46 L30 54"/></g>
+    <circle cx="26" cy="26" r="13" fill="#FFB300"/>
+  </g>
+  <!-- Solar wings -->
+  <g stroke="#E3F2FD" stroke-width="1.5">
+    <path d="M42 68 H86" stroke-width="3"/>
+    <rect x="14" y="57" width="32" height="22" fill="url(#spm-panel)"/><path d="M24.7 57 V79 M35.3 57 V79 M14 68 H46"/>
+    <rect x="82" y="57" width="32" height="22" fill="url(#spm-panel)"/><path d="M92.7 57 V79 M103.3 57 V79 M82 68 H114"/>
+  </g>
+  <!-- Satellite body drawn as a battery -->
+  <rect x="59" y="46" width="10" height="5" rx="1.5" fill="#ECEFF1"/>
+  <rect x="52" y="50" width="24" height="36" rx="4" fill="#ECEFF1"/>
+  <rect x="55.5" y="54" width="17" height="28" rx="2" fill="#263238"/>
+  <rect x="57.5" y="63" width="13" height="17" rx="1" fill="#66BB6A"/>
+</svg>

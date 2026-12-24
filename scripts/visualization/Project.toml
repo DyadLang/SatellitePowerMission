@@ -12,7 +12,7 @@ ImageIO = "82e4d734-157c-48bb-816b-45c225c6df19"
 ModelingToolkit = "961ee093-0014-501f-94e3-6117800e7a78"
 SatelliteToolbox = "6ac157d9-b43d-51bb-8fab-48bf53814f4a"
 SatelliteToolboxTransformations = "6b019ec1-7a1e-4f04-96c7-a9db1ca5514d"
-SpacePowerWorkshop = "8c5872ae-171c-4c52-b73c-5e25d4616bb7"
+SatellitePowerMission = "c8ea9b07-a0c6-43cc-86df-f2aab8080bb6"
 
 [sources]
-SpacePowerWorkshop = {path = "../.."}
+SatellitePowerMission = {path = "../.."}

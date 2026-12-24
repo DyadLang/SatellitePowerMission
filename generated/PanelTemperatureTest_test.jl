@@ -5,8 +5,8 @@
 
 
 __dyad_run_test_case!(
-  SpacePowerWorkshop.PanelTemperatureTest,
-  "case1 for SpacePowerWorkshop.PanelTemperatureTest";
+  SatellitePowerMission.PanelTemperatureTest,
+  "case1 for SatellitePowerMission.PanelTemperatureTest";
   case_name="case1",
   component_stem="PanelTemperatureTest",
   module_path=String[],

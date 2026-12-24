@@ -29,7 +29,7 @@ relations
     power_rate*(tanh(10*(-stored_energy+capacity)) + 1)/2)
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/DCDC_MPPT.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/DCDC_MPPT.svg"},
     "labels": []
   },
   "_links": {

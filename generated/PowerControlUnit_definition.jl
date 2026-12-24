@@ -154,8 +154,8 @@ The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@re
   __constants = Any[]
 
   ### Components
-  push!(__systems, @named battery = SpacePowerWorkshop.PowerBus())
-  push!(__systems, @named bus = SpacePowerWorkshop.PowerBus())
+  push!(__systems, @named battery = SatellitePowerMission.PowerBus())
+  push!(__systems, @named bus = SatellitePowerMission.PowerBus())
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -3153,10 +3153,10 @@ registries = "General"
 uuid = "5a540a4e-639f-452a-b107-23ea09ed4d36"
 version = "2.4.1"
 
-[[deps.SpacePowerWorkshop]]
+[[deps.SatellitePowerMission]]
 deps = ["BlockComponents", "CairoMakie", "DataInterpolations", "Dates", "DifferentialEquations", "DyadData", "DyadEcosystemDependencies", "DyadInterface", "ElectricalComponents", "ForwardDiff", "LinearAlgebra", "Markdown", "ModelingToolkit", "ModelingToolkitStandardLibrary", "Moshi", "OrdinaryDiffEqDefault", "OrdinaryDiffEqTsit5", "PrecompileTools", "RuntimeGeneratedFunctions", "SatelliteAnalysis", "SatelliteToolbox", "SciMLBase", "Sockets", "SymbolicUtils", "Symbolics", "ThermalComponents"]
 path = "."
-uuid = "8c5872ae-171c-4c52-b73c-5e25d4616bb7"
+uuid = "c8ea9b07-a0c6-43cc-86df-f2aab8080bb6"
 version = "0.1.0"
 
 [[deps.SparseArrays]]
