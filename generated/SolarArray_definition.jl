@@ -19,19 +19,20 @@ P = S · (flux ratio) · (sunlit fraction) · cos θ · A · packing factor · �
   so `mission_years = 0` is beginning of life (BOL) and the mission duration is
   end of life (EOL)
 
-The output is the maximum-power-point power delivered to the power control unit.
+Sunlight that is absorbed but not converted to electricity leaves through the `heat`
+port. The panel temperature comes back through the same port.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `area`         | Array area [m²]                         | --  |   0.6 |
+| `area`         | Array area [m²]                         | m2  |   0.6 |
 | `packing_factor`         | Fraction of the array area covered by cells                         | --  |   0.9 |
 | `efficiency`         | Cell efficiency at the reference temperature, beginning of life (triple-junction GaAs)                         | --  |   0.295 |
 | `temperature_coefficient`         | Relative change of efficiency per kelvin                         | --  |   -0.0022 |
-| `reference_temperature`         | Reference temperature of the cell efficiency [K]                         | --  |   301.15 |
+| `reference_temperature`         | Reference temperature of the cell efficiency [K]                         | K  |   301.15 |
 | `inherent_degradation`         | Inherent losses factor (wiring, mismatch, assembly)                         | --  |   0.9 |
-| `degradation_per_year`         | Power degradation per year in orbit                         | --  |   0.0275 |
+| `degradation_per_year`         | Power degradation per year in orbit (conservative assumption for triple-junction cells)                         | --  |   0.0275 |
 | `mission_years`         | Years in orbit (0 = beginning of life)                         | --  |   0.0 |
 | `solar_constant`         | Solar constant at 1 AU [W/m²]                         | --  |   1361.0 |
 | `absorptivity`         | Solar absorptivity of the array front face                         | --  |   0.92 |
@@ -41,9 +42,8 @@ The output is the maximum-power-point power delivered to the power control unit.
  * `cos_incidence` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `sunlit` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `flux_ratio` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `temperature` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `power` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `absorbed` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `heat` - This connector represents a thermal port with temperature and heat flow as the potential and flow variables, respectively. ([`HeatPort`](@ref))
 
 ## Variables
 
@@ -51,6 +51,7 @@ The output is the maximum-power-point power delivered to the power control unit.
 | ------------ | ----------------------------------- | ------ |
 | `irradiance`         | Incident solar irradiance on the array plane [W/m²]                         | --  |
 | `effective_efficiency`         | Cell efficiency including temperature and degradation effects                         | --  |
+| `absorbed`         | Solar power absorbed by the array front face [W]                         | W  |
 """
 @component function SolarArray(; name = nothing, var"area"=0.6, var"packing_factor"=0.9, var"efficiency"=0.295, var"temperature_coefficient"=-0.0022, var"reference_temperature"=301.15, var"inherent_degradation"=0.9, var"degradation_per_year"=0.0275, var"mission_years"=Float64(0.0), var"solar_constant"=Float64(1361.0), var"absorptivity"=0.92, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -108,13 +109,13 @@ The output is the maximum-power-point power delivered to the power control unit.
   append!(__params, @parameters (temperature_coefficient::Real), [description = "Relative change of efficiency per kelvin"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, temperature_coefficient, __local__temperature_coefficient)
   __local__reference_temperature = reference_temperature
-  append!(__params, @parameters (reference_temperature::Real), [description = "Reference temperature of the cell efficiency [K]"])
+  append!(__params, @parameters (reference_temperature::Real), [description = "Reference temperature of the cell efficiency [K]", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, reference_temperature, __local__reference_temperature)
   __local__inherent_degradation = inherent_degradation
   append!(__params, @parameters (inherent_degradation::Real), [description = "Inherent losses factor (wiring, mismatch, assembly)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, inherent_degradation, __local__inherent_degradation)
   __local__degradation_per_year = degradation_per_year
-  append!(__params, @parameters (degradation_per_year::Real), [description = "Power degradation per year in orbit"])
+  append!(__params, @parameters (degradation_per_year::Real), [description = "Power degradation per year in orbit (conservative assumption for triple-junction cells)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, degradation_per_year, __local__degradation_per_year)
   __local__mission_years = mission_years
   append!(__params, @parameters (mission_years::Real), [description = "Years in orbit (0 = beginning of life)"])
@@ -132,13 +133,12 @@ The output is the maximum-power-point power delivered to the power control unit.
   append!(__vars, @variables (cos_incidence(t)::Real), [input = true])
   append!(__vars, @variables (sunlit(t)::Real), [input = true])
   append!(__vars, @variables (flux_ratio(t)::Real), [input = true])
-  append!(__vars, @variables (temperature(t)::Real), [input = true])
   append!(__vars, @variables (power(t)::Real), [output = true])
-  append!(__vars, @variables (absorbed(t)::Real), [output = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (irradiance(t)::Real), [description = "Incident solar irradiance on the array plane [W/m²]"])
   append!(__vars, @variables (effective_efficiency(t)::Real), [description = "Cell efficiency including temperature and degradation effects"])
+  append!(__vars, @variables (absorbed(t)::Real), [description = "Solar power absorbed by the array front face [W]"])
 
   ### Variables (assignments)
   __ovr_irradiance = pop!(__overrides, "irradiance", nothing); isnothing(__ovr_irradiance) || push!(__eqs, irradiance ~ __ovr_irradiance)
@@ -147,11 +147,15 @@ The output is the maximum-power-point power delivered to the power control unit.
   __ovr_effective_efficiency = pop!(__overrides, "effective_efficiency", nothing); isnothing(__ovr_effective_efficiency) || push!(__eqs, effective_efficiency ~ __ovr_effective_efficiency)
   __ovr_effective_efficiency__initial = pop!(__overrides, "effective_efficiency.initial", nothing); isnothing(__ovr_effective_efficiency__initial) || (__initial_conditions[effective_efficiency] = __ovr_effective_efficiency__initial)
   __ovr_effective_efficiency__guess = pop!(__overrides, "effective_efficiency.guess", nothing)
+  __ovr_absorbed = pop!(__overrides, "absorbed", nothing); isnothing(__ovr_absorbed) || push!(__eqs, absorbed ~ __ovr_absorbed)
+  __ovr_absorbed__initial = pop!(__overrides, "absorbed.initial", nothing); isnothing(__ovr_absorbed__initial) || (__initial_conditions[absorbed] = __ovr_absorbed__initial)
+  __ovr_absorbed__guess = pop!(__overrides, "absorbed.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named heat = __Dyad__HeatPort())
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -159,6 +163,7 @@ The output is the maximum-power-point power delivered to the power control unit.
   ### Guesses
   isnothing(__ovr_irradiance__guess) || (__guesses[irradiance] = __ovr_irradiance__guess)
   isnothing(__ovr_effective_efficiency__guess) || (__guesses[effective_efficiency] = __ovr_effective_efficiency__guess)
+  isnothing(__ovr_absorbed__guess) || (__guesses[absorbed] = __ovr_absorbed__guess)
 
   ### Initialization Equations
 
@@ -167,9 +172,10 @@ The output is the maximum-power-point power delivered to the power control unit.
 
   ### Equations
   push!(__eqs, irradiance ~ solar_constant * flux_ratio * sunlit * cos_incidence)
-  push!(__eqs, effective_efficiency ~ max(efficiency * (1 + temperature_coefficient * (temperature - reference_temperature)), 0.0) * inherent_degradation * (1 - degradation_per_year) ^ mission_years)
+  push!(__eqs, effective_efficiency ~ max(efficiency * (1 + temperature_coefficient * (heat.T - reference_temperature)), 0.0) * inherent_degradation * (1 - degradation_per_year) ^ mission_years)
   push!(__eqs, power ~ irradiance * area * packing_factor * effective_efficiency)
   push!(__eqs, absorbed ~ absorptivity * irradiance * area)
+  push!(__eqs, heat.Q_flow ~ power - absorbed)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

@@ -126,7 +126,7 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   ### Components
   # Subcomponent model of type SpacePowerWorkshop.SatellitePowerSystem
   __sub_model_overrides = __pop_subcomponent_overrides!(__overrides, "model")
-  push!(__systems, @named model = SpacePowerWorkshop.SatellitePowerSystem(; mission_years=Float64(5.0), __overrides = __sub_model_overrides))
+  push!(__systems, @named model = SpacePowerWorkshop.SatellitePowerSystem(; mission_years=Float64(5.0), epoch=2461193.5, __overrides = __sub_model_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -191,6 +191,9 @@ export ReferenceMissionEndOfLife__System
   # battery and loads close the energy balance. Cumulative energies are integrated so
   # per-orbit energy balances can be read directly from the solution.
   # 
+  # Every load joins the power bus (`pcu.bus`) with one wire, and the array and its thermal
+  # model share one heat connection.
+  # 
   # Parameters are grouped as a mission engineer sets them: orbit and date, array
   # configuration, battery, loads, and mission life.
   var"model"::Union{Nothing, System} = SpacePowerWorkshop.SatellitePowerSystem(; name=:SatellitePowerSystem)
@@ -201,6 +204,7 @@ function __dyad_base_analysis_spec(spec::ReferenceMissionEndOfLife__Spec)
   overrides = Dict{SymbolicT, SymbolicT}()
   no_namespace_model = toggle_namespacing(spec.model, false)
   push!(overrides, no_namespace_model.mission_years => 5.0)
+  push!(overrides, no_namespace_model.epoch => 2461193.5)
   merge!(overrides, spec.__overrides)
   TransientAnalysisSpec(;
     name=spec.name, overrides, __system=spec.__system, var"alg"=spec.var"alg", var"start"=spec.var"start", var"stop"=spec.var"stop", var"abstol"=spec.var"abstol", var"reltol"=spec.var"reltol", var"saveat"=spec.var"saveat", var"dtmax"=spec.var"dtmax", var"dt"=spec.var"dt", var"tstops"=spec.var"tstops", var"automatic_discontinuity_detection"=spec.var"automatic_discontinuity_detection", var"optimize"=spec.var"optimize", var"progress"=spec.var"progress", var"respecialize"=spec.var"respecialize", var"specialization"=spec.var"specialization", var"verbose"=spec.var"verbose", var"log_file"=spec.var"log_file", var"maxiters"=spec.var"maxiters", var"inline_linear_sccs"=spec.var"inline_linear_sccs", var"model"=spec.var"model"

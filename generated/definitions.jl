@@ -27,6 +27,10 @@ import ElectricalComponents
 let api = isdefined(ElectricalComponents, :__dyad_constructor_api) ? ElectricalComponents.__dyad_constructor_api : 1
   api == 2 || error("ElectricalComponents was generated with Dyad constructor API version $api, but SpacePowerWorkshop requires version 2 (the `__overrides` dict override channel). Regenerate ElectricalComponents with the same Dyad compiler that generated SpacePowerWorkshop.")
 end
+import ThermalComponents
+let api = isdefined(ThermalComponents, :__dyad_constructor_api) ? ThermalComponents.__dyad_constructor_api : 1
+  api == 2 || error("ThermalComponents was generated with Dyad constructor API version $api, but SpacePowerWorkshop requires version 2 (the `__overrides` dict override channel). Regenerate ThermalComponents with the same Dyad compiler that generated SpacePowerWorkshop.")
+end
 @doc Markdown.doc"""
 This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively.
 """
@@ -205,20 +209,28 @@ component.
 end
 
 
+include("AgedBatteryTwoPayloadsTest_definition.jl")
 include("ArrayPointing_definition.jl")
+include("ArrayPowerTest_definition.jl")
 include("ArrayThermal_definition.jl")
+include("BatteryDischargeTest_definition.jl")
 include("Battery_definition.jl")
 include("DCDC_MPPT_definition.jl")
+include("HostedPayloadEndOfLife_definition.jl")
+include("HostedPayload_definition.jl")
 include("MissionOrbit_definition.jl")
 include("OrbitEnvironment_definition.jl")
 include("PVCellValidation_definition.jl")
 include("PVCell_definition.jl")
 include("PVCell_validate_definition.jl")
+include("PanelTemperatureTest_definition.jl")
+include("PowerBus_definition.jl")
 include("PowerControlUnit_definition.jl")
 include("PowerLoads_definition.jl")
 include("ReferenceMissionEndOfLife_definition.jl")
 include("ReferenceMissionTransient_definition.jl")
 include("SatellitePowerSystem_definition.jl")
+include("SatelliteWithHostedPayload_definition.jl")
 include("SolarArray_definition.jl")
 include("SolarPanelSimple_definition.jl")
 include("SolarPanel_definition.jl")

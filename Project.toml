@@ -29,6 +29,7 @@ SatelliteToolbox = "6ac157d9-b43d-51bb-8fab-48bf53814f4a"
 SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
+ThermalComponents = "084a29d9-4f48-4925-95b4-b7d4c79725f4"
 
 [compat]
 BlockComponents = "5.1.0"
@@ -51,6 +52,7 @@ SatelliteToolbox = "2.0.0"
 SciMLBase = "3.58.0"
 SymbolicUtils = "4.56.1"
 Symbolics = "7.49.0"
+ThermalComponents = "3.0.0"
 julia = "1.13.4"
 
 [dyad]

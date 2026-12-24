@@ -1,9 +1,15 @@
 using SpacePowerWorkshop
 using Test
 
-include("../generated/tests.jl")
-
 const SPW = SpacePowerWorkshop
+
+# Run everything, or only some groups: Pkg.test(test_args = ["components", "fleet"])
+const GROUPS = isempty(ARGS) ? ["components", "mission", "fleet"] : ARGS
+
+# Component tests written in Dyad (dyad/MissionTests.dyad), with hand-calculated answers
+"components" in GROUPS && include("../generated/tests.jl")
+
+if "mission" in GROUPS
 
 @testset "Orbit environment (SatelliteToolbox)" begin
     a = SPW.EARTH_RADIUS + 550e3
@@ -48,38 +54,66 @@ end
     @test 0.3 < maximum(sim.cos_incidence) <= 1.0 + 1e-9
 end
 
-@testset "Requirements, trades and sizing" begin
+@testset "Requirements and sizing: pinned reference values" begin
+    # By hand for day 152 at end of life: eclipse 35.1 min at 55 W is 33.9 Wh from the
+    # battery, and 160 Wh · 0.956⁵ = 127.8 Wh is left, so the depth of discharge is 26.5 %.
     d = reference_mission()
     ev = evaluate_design(d)
     @test feasible(ev)
-    @test 15 < ev.checks[1].value < 30          # depth of discharge, %
-    @test critical_margin(ev) > 0
+    value(name) = only(c.value for c in ev.checks if c.name == name)
+    @test value("Battery depth of discharge") ≈ 26.4 atol = 0.2
+    @test value("Array max temperature") ≈ 46.9 atol = 0.5
+    @test value("Array min temperature") ≈ -102.5 atol = 0.5
+    worst = argmax(c -> c.max_depth_of_discharge, ev.cases)
+    @test worst.years == 5
+    @test worst.array_power_avg ≈ 98.1 atol = 0.5
 
-    # An undersized array cannot keep the battery charged
-    @test !feasible(evaluate_design(update(d; array_area = 0.3)))
+    # Battery ageing matters: without it the same design discharges less
+    fresh = evaluate_design(update(d; battery_fade_per_year = 0.0))
+    @test fresh.checks[1].value ≈ 21.1 atol = 0.2
 
-    # Sizing finds the feasibility boundary between the two
     A = size_array(d)
-    @test A !== nothing && 0.3 < A < 0.6
+    @test A ≈ 0.46 atol = 0.015
     @test feasible(evaluate_design(update(d; array_area = A)))
+    @test !feasible(evaluate_design(update(d; array_area = A - 0.03)))
+    @test size_battery(d) ≈ 141 atol = 2
+
+    # A body-mounted panel has an insulated back, so it runs hotter than a wing
+    body = evaluate_design(update(d; pointing = :body_orbit_normal, ltdn_hours = 18.5))
+    @test body.checks[4].value > ev.checks[4].value + 30
 
     ts = trade_study(d; x = :array_area => [0.3, 0.6], y = :battery_capacity => [80.0, 160.0])
-    @test size(ts.evaluations) == (2, 2)
-    @test feasible(ts.evaluations[2, 2]) && !feasible(ts.evaluations[1, 1])
-
-    # Pointing: tracking arrays need less area than an orbit-normal body-mounted panel
-    A2 = size_array(update(d; pointing = :two_axis))
-    Abody = size_array(update(d; pointing = :body_orbit_normal))
-    @test A2 <= A < Abody
+    @test map(feasible, ts.evaluations) == [false false; false true]
 end
 
+@testset "Hosted payload (the live demo)" begin
+    d = update(reference_mission(); hosted_power = 25.0)
+    ok(; kw...) = feasible(evaluate_design(update(d; kw...)))
+    @test evaluate_design(d).checks[1].value ≈ 43.5 atol = 0.5
+    @test !ok()                                            # fails as built
+    @test !ok(battery_capacity = 300.0)                    # a bigger battery is not enough
+    @test !ok(array_area = 0.8)                            # a bigger array is not enough
+    @test ok(battery_capacity = 230.0, array_area = 0.7)   # both together work
+end
+end # mission
+
+if "fleet" in GROUPS
 @testset "Constellation" begin
-    d = update(reference_mission(); planes = 2, sats_per_plane = 3)
-    cs = constellation_study(d)
-    @test length(cs.planes) == 2 && cs.satellites == 6
-    @test cs.planes[2].ltdn_hours ≈ 16.5
-    # The plane far from noon (high beta) needs a different array than the 10:30 plane
-    @test cs.required_area[1] != cs.required_area[2]
-    @test cs.common_array_area == maximum(cs.required_area)
-    @test cs.fleet_power_mass_tailored <= cs.fleet_power_mass_common
+    d = update(reference_mission(); planes = 3, sats_per_plane = 4)
+    modes = (:single_axis, :body_orbit_normal)
+    cs = constellation_study(d; pointings = modes)
+    @test cs.satellites == 12
+    @test [p.ltdn_hours for p in cs.planes] ≈ [10.5, 14.5, 18.5]
+    # The single-axis wing fails in the 18:30 plane…
+    @test map(feasible, cs.evaluations) == [true, true, false]
+    @test cs.required_area[3, 1] ≈ 1.97 atol = 0.05
+    # …but a fixed panel facing the Sun side is the lighter choice there
+    @test cs.tailored[3].pointing == :body_orbit_normal
+    @test cs.tailored[3].area < 0.6
+    # The best single design really works in every plane, and tailoring is never heavier
+    @test all(cs.planes) do p
+        feasible(evaluate_design(update(p; cs.common.pointing, array_area = cs.common.area)))
+    end
+    @test cs.fleet_power_mass_tailored < cs.fleet_power_mass_common
 end
+end # fleet

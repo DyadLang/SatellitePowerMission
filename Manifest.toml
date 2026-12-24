@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "2a040f6203deda74f7cd3317996ffc4c5f2d3716"
+project_hash = "6bf9b7e82a67d44235403a3a508df79dc9dbaf4d"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -3154,7 +3154,7 @@ uuid = "5a540a4e-639f-452a-b107-23ea09ed4d36"
 version = "2.4.1"
 
 [[deps.SpacePowerWorkshop]]
-deps = ["BlockComponents", "CairoMakie", "DataInterpolations", "Dates", "DifferentialEquations", "DyadData", "DyadEcosystemDependencies", "DyadInterface", "ElectricalComponents", "ForwardDiff", "LinearAlgebra", "Markdown", "ModelingToolkit", "ModelingToolkitStandardLibrary", "Moshi", "OrdinaryDiffEqDefault", "OrdinaryDiffEqTsit5", "PrecompileTools", "RuntimeGeneratedFunctions", "SatelliteAnalysis", "SatelliteToolbox", "SciMLBase", "SymbolicUtils", "Symbolics"]
+deps = ["BlockComponents", "CairoMakie", "DataInterpolations", "Dates", "DifferentialEquations", "DyadData", "DyadEcosystemDependencies", "DyadInterface", "ElectricalComponents", "ForwardDiff", "LinearAlgebra", "Markdown", "ModelingToolkit", "ModelingToolkitStandardLibrary", "Moshi", "OrdinaryDiffEqDefault", "OrdinaryDiffEqTsit5", "PrecompileTools", "RuntimeGeneratedFunctions", "SatelliteAnalysis", "SatelliteToolbox", "SciMLBase", "SymbolicUtils", "Symbolics", "ThermalComponents"]
 path = "."
 uuid = "8c5872ae-171c-4c52-b73c-5e25d4616bb7"
 version = "0.1.0"

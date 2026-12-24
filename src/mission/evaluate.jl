@@ -98,7 +98,7 @@ end
                     masses = MassModel())
 
 Simulate `design` at each critical season, at beginning and end of life, and check
-the requirements at their worst case.
+the requirements at their worst case. End of life ages both the array and the battery.
 """
 function evaluate_design(d::MissionDesign, req::PowerRequirements = PowerRequirements();
         days = critical_days(d), masses::MassModel = MassModel())
@@ -219,34 +219,58 @@ end
 _clock(h) = string(lpad(floor(Int, h), 2, '0'), ":", lpad(round(Int, 60 * (h - floor(h))) % 60, 2, '0'))
 
 """
-    constellation_study(design, requirements = PowerRequirements(); size = true)
+    constellation_study(design, requirements = PowerRequirements();
+                        pointings = keys(POINTING_MODES))
 
-Evaluate every plane of the constellation with the common satellite design, and
-(with `size = true`) the array each plane would need on its own. A common design has
-to close in the worst plane; the fleet totals show what that costs in mass.
+Evaluate `design` in every plane of the constellation, then find the smallest array each
+plane needs with each array type in `pointings`.
+
+Two fleets are compared, and both may use any array type:
+- `common`: one satellite design that works in every plane (the lightest one found), and
+- `tailored`: the lightest design for each plane.
+
+`required_area[k, j]` is the array of plane `k` with `pointings[j]`, or `nothing` if no
+array closes. Pass a single array type, such as `pointings = (:single_axis,)`, for a faster
+study of that type only. `progress(k, n)` is called after each plane.
 """
 function constellation_study(d::MissionDesign, req::PowerRequirements = PowerRequirements();
-        size::Bool = true, masses::MassModel = MassModel())
+        pointings = keys(POINTING_MODES), masses::MassModel = MassModel(),
+        progress = (plane, planes) -> nothing)
     planes = constellation_planes(d)
-    evals = [evaluate_design(p, req; masses) for p in planes]
-    required_area = size ? [size_array(p, req) for p in planes] : fill(nothing, length(planes))
-    nsat = max(d.planes, 1) * max(d.sats_per_plane, 1)
-    per_sat = power_system_mass(d, masses).total
-    # Common design sized for the worst plane
-    sized = filter(!isnothing, required_area)
-    common_area = (size && length(sized) == length(planes)) ? maximum(sized) : nothing
-    common_mass = common_area === nothing ? nothing :
-        power_system_mass(update(d; array_area = common_area), masses).total
-    tailored_mass = (size && length(sized) == length(planes)) ?
-        sum(power_system_mass(update(p; array_area = A), masses).total for (p, A) in zip(planes, required_area)) *
-        max(d.sats_per_plane, 1) : nothing
+    days = [critical_days(p) for p in planes]
+    evals = [evaluate_design(p, req; masses, days = dy) for (p, dy) in zip(planes, days)]
+    modes = collect(Symbol, pointings)
+    required_area = Matrix{Union{Nothing, Float64}}(nothing, length(planes), length(modes))
+    for (k, p) in enumerate(planes)
+        for (j, m) in enumerate(modes)
+            required_area[k, j] = size_array(update(p; pointing = m), req; days = days[k])
+        end
+        progress(k, length(planes))
+    end
+    mass(p, m, A) = power_system_mass(update(p; pointing = m, array_area = A), masses).total
+    nper = max(d.sats_per_plane, 1)
+
+    # Lightest array type for each plane
+    tailored = map(enumerate(planes)) do (k, p)
+        options = [(pointing = m, area = required_area[k, j], mass = mass(p, m, required_area[k, j]))
+                   for (j, m) in enumerate(modes) if required_area[k, j] !== nothing]
+        isempty(options) ? nothing : argmin(o -> o.mass, options)
+    end
+    # Lightest single design: the array of the worst plane, checked in every plane
+    candidates = [(pointing = m, area = maximum(required_area[:, j]))
+                  for (j, m) in enumerate(modes) if !any(isnothing, required_area[:, j])]
+    filter!(candidates) do c
+        all(feasible(evaluate_design(update(p; c.pointing, array_area = c.area), req; days = dy))
+            for (p, dy) in zip(planes, days))
+    end
+    options = [(; c..., mass = mass(d, c.pointing, c.area)) for c in candidates]
+    common = isempty(options) ? nothing : argmin(o -> o.mass, options)
     (
-        planes, evaluations = evals, required_area,
-        satellites = nsat,
+        planes, evaluations = evals, pointings = modes, required_area, tailored, common,
+        satellites = length(planes) * nper,
         all_feasible = all(feasible, evals),
-        fleet_power_mass = nsat * per_sat,
-        common_array_area = common_area,
-        fleet_power_mass_common = common_mass === nothing ? nothing : nsat * common_mass,
-        fleet_power_mass_tailored = tailored_mass,
+        fleet_power_mass = length(planes) * nper * power_system_mass(d, masses).total,
+        fleet_power_mass_common = common === nothing ? nothing : length(planes) * nper * common.mass,
+        fleet_power_mass_tailored = any(isnothing, tailored) ? nothing : nper * sum(o.mass for o in tailored),
     )
 end

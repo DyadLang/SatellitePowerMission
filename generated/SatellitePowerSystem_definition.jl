@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-   SatellitePowerSystem(; name, altitude, sun_synchronous, ltdn_hours, inclination_deg, raan_deg, mission_start, epoch, pointing_mode, array_area, cell_efficiency, degradation_per_year, mission_years, regulator_efficiency, battery_capacity, max_charge_rate, initial_soc, bus_power, heater_power, payload_power, payload_duty, shed_soc, __overrides)
+   SatellitePowerSystem(; name, altitude, sun_synchronous, ltdn_hours, inclination_deg, raan_deg, mission_start, epoch, pointing_mode, array_area, cell_efficiency, degradation_per_year, mission_years, regulator_efficiency, battery_capacity, battery_fade_per_year, max_charge_rate, initial_soc, bus_power, heater_power, payload_power, payload_duty, shed_soc, __overrides)
 
 Satellite electrical power system in its mission orbit: the mission-level model.
 
@@ -13,6 +13,9 @@ The orbit (SatelliteToolbox.jl through `MissionOrbit`) drives the Sun geometry a
 eclipses; the array pointing, solar array, array thermal model, power control unit,
 battery and loads close the energy balance. Cumulative energies are integrated so
 per-orbit energy balances can be read directly from the solution.
+
+Every load joins the power bus (`pcu.bus`) with one wire, and the array and its thermal
+model share one heat connection.
 
 Parameters are grouped as a mission engineer sets them: orbit and date, array
 configuration, battery, loads, and mission life.
@@ -34,7 +37,8 @@ configuration, battery, loads, and mission life.
 | `degradation_per_year`         | Array power degradation per year                         | --  |   0.0275 |
 | `mission_years`         | Years in orbit at the simulated date (0 = beginning of life)                         | --  |   0.0 |
 | `regulator_efficiency`         | Array regulator efficiency                         | --  |   0.95 |
-| `battery_capacity`         | Battery usable capacity [Wh]                         | --  |   160.0 |
+| `battery_capacity`         | Battery usable capacity at beginning of life [Wh]                         | --  |   160.0 |
+| `battery_fade_per_year`         | Battery capacity lost per year                         | --  |   0.044 |
 | `max_charge_rate`         | Maximum charge rate, as a fraction of capacity per hour (C-rate)                         | --  |   0.5 |
 | `initial_soc`         | Battery state of charge at the start of the simulation                         | --  |   1.0 |
 | `bus_power`         | Bus housekeeping power [W]                         | --  |   45.0 |
@@ -54,7 +58,7 @@ configuration, battery, loads, and mission life.
 | `payload_energy_enabled`         | Cumulative payload energy after load shedding [J]                         | --  |
 | `shunt_energy`         | Cumulative energy dumped in the shunt [J]                         | --  |
 """
-@component function SatellitePowerSystem(; name = nothing, var"altitude"=Float64(550000.0), var"sun_synchronous"=Float64(1), var"ltdn_hours"=10.5, var"inclination_deg"=51.6, var"raan_deg"=Float64(0.0), var"mission_start"=2461041.5, var"epoch"=2461041.5, var"pointing_mode"=Float64(2), var"array_area"=0.6, var"cell_efficiency"=0.295, var"degradation_per_year"=0.0275, var"mission_years"=Float64(0.0), var"regulator_efficiency"=0.95, var"battery_capacity"=Float64(160.0), var"max_charge_rate"=0.5, var"initial_soc"=Float64(1.0), var"bus_power"=Float64(45.0), var"heater_power"=Float64(10.0), var"payload_power"=Float64(90.0), var"payload_duty"=0.35, var"shed_soc"=0.5, __overrides = Dict{String, Any}())
+@component function SatellitePowerSystem(; name = nothing, var"altitude"=Float64(550000.0), var"sun_synchronous"=Float64(1), var"ltdn_hours"=10.5, var"inclination_deg"=51.6, var"raan_deg"=Float64(0.0), var"mission_start"=2461041.5, var"epoch"=2461041.5, var"pointing_mode"=Float64(2), var"array_area"=0.6, var"cell_efficiency"=0.295, var"degradation_per_year"=0.0275, var"mission_years"=Float64(0.0), var"regulator_efficiency"=0.95, var"battery_capacity"=Float64(160.0), var"battery_fade_per_year"=0.044, var"max_charge_rate"=0.5, var"initial_soc"=Float64(1.0), var"bus_power"=Float64(45.0), var"heater_power"=Float64(10.0), var"payload_power"=Float64(90.0), var"payload_duty"=0.35, var"shed_soc"=0.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -87,6 +91,7 @@ configuration, battery, loads, and mission life.
   haskey(__overrides, "mission_years") && (mission_years = pop!(__overrides, "mission_years"))
   haskey(__overrides, "regulator_efficiency") && (regulator_efficiency = pop!(__overrides, "regulator_efficiency"))
   haskey(__overrides, "battery_capacity") && (battery_capacity = pop!(__overrides, "battery_capacity"))
+  haskey(__overrides, "battery_fade_per_year") && (battery_fade_per_year = pop!(__overrides, "battery_fade_per_year"))
   haskey(__overrides, "max_charge_rate") && (max_charge_rate = pop!(__overrides, "max_charge_rate"))
   haskey(__overrides, "initial_soc") && (initial_soc = pop!(__overrides, "initial_soc"))
   haskey(__overrides, "bus_power") && (bus_power = pop!(__overrides, "bus_power"))
@@ -148,8 +153,11 @@ configuration, battery, loads, and mission life.
   append!(__params, @parameters (regulator_efficiency::Real), [description = "Array regulator efficiency"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, regulator_efficiency, __local__regulator_efficiency)
   __local__battery_capacity = battery_capacity
-  append!(__params, @parameters (battery_capacity::Real), [description = "Battery usable capacity [Wh]"])
+  append!(__params, @parameters (battery_capacity::Real), [description = "Battery usable capacity at beginning of life [Wh]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, battery_capacity, __local__battery_capacity)
+  __local__battery_fade_per_year = battery_fade_per_year
+  append!(__params, @parameters (battery_fade_per_year::Real), [description = "Battery capacity lost per year"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, battery_fade_per_year, __local__battery_fade_per_year)
   __local__max_charge_rate = max_charge_rate
   append!(__params, @parameters (max_charge_rate::Real), [description = "Maximum charge rate, as a fraction of capacity per hour (C-rate)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, max_charge_rate, __local__max_charge_rate)
@@ -219,13 +227,13 @@ configuration, battery, loads, and mission life.
   push!(__systems, @named array = SpacePowerWorkshop.SolarArray(; area=array_area, efficiency=cell_efficiency, degradation_per_year=degradation_per_year, mission_years=mission_years, __overrides = __sub_array_overrides))
   # Subcomponent thermal of type SpacePowerWorkshop.ArrayThermal
   __sub_thermal_overrides = __pop_subcomponent_overrides!(__overrides, "thermal")
-  push!(__systems, @named thermal = SpacePowerWorkshop.ArrayThermal(; area=array_area, __overrides = __sub_thermal_overrides))
+  push!(__systems, @named thermal = SpacePowerWorkshop.ArrayThermal(; area=array_area, back_exposure=ifelse(pointing_mode > 2.5, 0.0, 1.0), __overrides = __sub_thermal_overrides))
   # Subcomponent pcu of type SpacePowerWorkshop.PowerControlUnit
   __sub_pcu_overrides = __pop_subcomponent_overrides!(__overrides, "pcu")
   push!(__systems, @named pcu = SpacePowerWorkshop.PowerControlUnit(; regulator_efficiency=regulator_efficiency, max_charge_power=max_charge_rate * battery_capacity, __overrides = __sub_pcu_overrides))
   # Subcomponent battery of type SpacePowerWorkshop.Battery
   __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = SpacePowerWorkshop.Battery(; capacity=battery_capacity, initial_soc=initial_soc, __overrides = __sub_battery_overrides))
+  push!(__systems, @named battery = SpacePowerWorkshop.Battery(; capacity=battery_capacity, fade_per_year=battery_fade_per_year, mission_years=mission_years, initial_soc=initial_soc, __overrides = __sub_battery_overrides))
   # Subcomponent loads of type SpacePowerWorkshop.PowerLoads
   __sub_loads_overrides = __pop_subcomponent_overrides!(__overrides, "loads")
   push!(__systems, @named loads = SpacePowerWorkshop.PowerLoads(; bus_power=bus_power, heater_power=heater_power, payload_power=payload_power, payload_duty=payload_duty, shed_soc=shed_soc, __overrides = __sub_loads_overrides))
@@ -254,7 +262,7 @@ configuration, battery, loads, and mission life.
 
   ### Equations
   push!(__eqs, ModelingToolkit.D_nounits(array_energy) ~ array.power)
-  push!(__eqs, ModelingToolkit.D_nounits(load_energy_requested) ~ loads.demand)
+  push!(__eqs, ModelingToolkit.D_nounits(load_energy_requested) ~ pcu.load_demand)
   push!(__eqs, ModelingToolkit.D_nounits(load_energy_served) ~ pcu.load_served)
   push!(__eqs, ModelingToolkit.D_nounits(payload_energy_requested) ~ loads.payload_request)
   push!(__eqs, ModelingToolkit.D_nounits(payload_energy_enabled) ~ loads.payload_enabled)
@@ -265,12 +273,10 @@ configuration, battery, loads, and mission life.
   push!(__eqs, connect(pointing.cos_incidence, array.cos_incidence))
   push!(__eqs, connect(orbit.flux_ratio, array.flux_ratio))
   push!(__eqs, connect(orbit.sunlit, array.sunlit, thermal.sunlit, loads.sunlit))
-  push!(__eqs, connect(thermal.temperature, array.temperature))
-  push!(__eqs, connect(array.absorbed, thermal.absorbed))
-  push!(__eqs, connect(array.power, thermal.electrical, pcu.array_power))
-  push!(__eqs, connect(loads.demand, pcu.load_demand))
-  push!(__eqs, connect(battery.soc, pcu.soc, loads.soc))
-  push!(__eqs, connect(pcu.battery_power, battery.power))
+  push!(__eqs, connect(array.heat, thermal.heat))
+  push!(__eqs, connect(array.power, pcu.array_power))
+  push!(__eqs, connect(pcu.bus, loads.bus))
+  push!(__eqs, connect(pcu.battery, battery.terminal))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

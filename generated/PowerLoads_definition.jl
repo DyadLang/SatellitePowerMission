@@ -12,16 +12,17 @@ Spacecraft electrical loads for an Earth-observation mission.
 - Bus housekeeping (avionics, attitude control, communications receive, …): constant.
 - Survival heaters: on in eclipse.
 - Payload (imager): operates in sunlight for a duty cycle of the sunlit time
-  (or at any time when `payload_sunlit_only` is 0). It is shed when the battery
-  state of charge falls below `shed_soc`, the usual fault-protection response.
+  (or at any time when `payload_sunlit_only` is 0). The model uses the duty-averaged
+  power, not the individual on/off pulses. The payload is shed when the battery state
+  of charge falls below `shed_soc`, the usual fault-protection response.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `bus_power`         | Bus housekeeping power [W]                         | --  |   45.0 |
-| `heater_power`         | Eclipse heater power [W]                         | --  |   10.0 |
-| `payload_power`         | Payload power while operating [W]                         | --  |   90.0 |
+| `bus_power`         | Bus housekeeping power [W]                         | W  |   45.0 |
+| `heater_power`         | Eclipse heater power [W]                         | W  |   10.0 |
+| `payload_power`         | Payload power while operating [W]                         | W  |   90.0 |
 | `payload_duty`         | Payload duty cycle (fraction of sunlit time, or of all time)                         | --  |   0.35 |
 | `payload_sunlit_only`         | Payload operates only in sunlight (1) or at any time (0)                         | --  |   1 |
 | `shed_soc`         | State of charge below which the payload is shed                         | --  |   0.5 |
@@ -29,17 +30,24 @@ Spacecraft electrical loads for an Earth-observation mission.
 
 ## Connectors
 
+ * `bus` - Connection point on the spacecraft power bus.
+
+Anything that uses or stores power joins the bus with one wire. The flows at a
+junction add up to zero, so the power control unit always sees the total load, no
+matter how many loads are connected.
+
+At mission level the bus trades watts, not volts and amps. The battery state of charge
+is the potential: like the voltage of a battery bus, every unit on the bus sees it.
+The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@ref))
  * `sunlit` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `soc` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `demand` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `payload_request` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `payload_enabled` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 
 ## Variables
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
+| `payload_request`         | Payload power the mission plan asks for (before load shedding) [W]                         | W  |
 | `payload_enable`         | Payload enable signal from fault protection (0 shed … 1 enabled)                         | --  |
+| `payload_enabled`         | Payload power after load shedding [W]                         | W  |
 """
 @component function PowerLoads(; name = nothing, var"bus_power"=Float64(45.0), var"heater_power"=Float64(10.0), var"payload_power"=Float64(90.0), var"payload_duty"=0.35, var"payload_sunlit_only"=Float64(1), var"shed_soc"=0.5, var"shed_band"=0.01, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -107,29 +115,36 @@ Spacecraft electrical loads for an Earth-observation mission.
 
   ### Final Path Parameters
   append!(__vars, @variables (sunlit(t)::Real), [input = true])
-  append!(__vars, @variables (soc(t)::Real), [input = true])
-  append!(__vars, @variables (demand(t)::Real), [output = true])
-  append!(__vars, @variables (payload_request(t)::Real), [output = true])
-  append!(__vars, @variables (payload_enabled(t)::Real), [output = true])
 
   ### Variables (declarations)
+  append!(__vars, @variables (payload_request(t)::Real), [description = "Payload power the mission plan asks for (before load shedding) [W]"])
   append!(__vars, @variables (payload_enable(t)::Real), [description = "Payload enable signal from fault protection (0 shed … 1 enabled)"])
+  append!(__vars, @variables (payload_enabled(t)::Real), [description = "Payload power after load shedding [W]"])
 
   ### Variables (assignments)
+  __ovr_payload_request = pop!(__overrides, "payload_request", nothing); isnothing(__ovr_payload_request) || push!(__eqs, payload_request ~ __ovr_payload_request)
+  __ovr_payload_request__initial = pop!(__overrides, "payload_request.initial", nothing); isnothing(__ovr_payload_request__initial) || (__initial_conditions[payload_request] = __ovr_payload_request__initial)
+  __ovr_payload_request__guess = pop!(__overrides, "payload_request.guess", nothing)
   __ovr_payload_enable = pop!(__overrides, "payload_enable", nothing); isnothing(__ovr_payload_enable) || push!(__eqs, payload_enable ~ __ovr_payload_enable)
   __ovr_payload_enable__initial = pop!(__overrides, "payload_enable.initial", nothing); isnothing(__ovr_payload_enable__initial) || (__initial_conditions[payload_enable] = __ovr_payload_enable__initial)
   __ovr_payload_enable__guess = pop!(__overrides, "payload_enable.guess", nothing)
+  __ovr_payload_enabled = pop!(__overrides, "payload_enabled", nothing); isnothing(__ovr_payload_enabled) || push!(__eqs, payload_enabled ~ __ovr_payload_enabled)
+  __ovr_payload_enabled__initial = pop!(__overrides, "payload_enabled.initial", nothing); isnothing(__ovr_payload_enabled__initial) || (__initial_conditions[payload_enabled] = __ovr_payload_enabled__initial)
+  __ovr_payload_enabled__guess = pop!(__overrides, "payload_enabled.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named bus = SpacePowerWorkshop.PowerBus())
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  isnothing(__ovr_payload_request__guess) || (__guesses[payload_request] = __ovr_payload_request__guess)
   isnothing(__ovr_payload_enable__guess) || (__guesses[payload_enable] = __ovr_payload_enable__guess)
+  isnothing(__ovr_payload_enabled__guess) || (__guesses[payload_enabled] = __ovr_payload_enabled__guess)
 
   ### Initialization Equations
 
@@ -138,9 +153,9 @@ Spacecraft electrical loads for an Earth-observation mission.
 
   ### Equations
   push!(__eqs, payload_request ~ payload_power * payload_duty * ifelse(payload_sunlit_only > 0.5, sunlit, 1.0))
-  push!(__eqs, payload_enable ~ 0.5 + 0.5 * tanh((soc - shed_soc) / shed_band))
+  push!(__eqs, payload_enable ~ 0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band))
   push!(__eqs, payload_enabled ~ payload_request * payload_enable)
-  push!(__eqs, demand ~ bus_power + heater_power * (1 - sunlit) + payload_enabled)
+  push!(__eqs, bus.power ~ bus_power + heater_power * (1 - sunlit) + payload_enabled)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

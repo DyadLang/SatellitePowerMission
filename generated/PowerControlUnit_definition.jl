@@ -20,25 +20,42 @@ empty, the part of the load it cannot supply goes unserved.
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `regulator_efficiency`         | Array regulator (MPPT) efficiency                         | --  |   0.95 |
-| `max_charge_power`         | Maximum battery charge power [W]                         | --  |   80.0 |
+| `max_charge_power`         | Maximum battery charge power [W]                         | W  |   80.0 |
 | `charge_taper`         | State-of-charge band over which charging tapers off near full charge                         | --  |   0.03 |
 | `empty_band`         | State-of-charge band over which the battery stops supplying near empty                         | --  |   0.01 |
 
 ## Connectors
 
  * `array_power` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `load_demand` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `soc` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `battery_power` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `load_served` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `shunt_power` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `battery` - Connection point on the spacecraft power bus.
+
+Anything that uses or stores power joins the bus with one wire. The flows at a
+junction add up to zero, so the power control unit always sees the total load, no
+matter how many loads are connected.
+
+At mission level the bus trades watts, not volts and amps. The battery state of charge
+is the potential: like the voltage of a battery bus, every unit on the bus sees it.
+The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@ref))
+ * `bus` - Connection point on the spacecraft power bus.
+
+Anything that uses or stores power joins the bus with one wire. The flows at a
+junction add up to zero, so the power control unit always sees the total load, no
+matter how many loads are connected.
+
+At mission level the bus trades watts, not volts and amps. The battery state of charge
+is the potential: like the voltage of a battery bus, every unit on the bus sees it.
+The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@ref))
 
 ## Variables
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `bus_supply`         | Power from the array regulator onto the bus [W]                         | --  |
-| `surplus`         | Bus supply minus load demand [W]                         | --  |
+| `load_demand`         | Total power requested by everything on the bus [W]                         | W  |
+| `load_served`         | Load power actually supplied [W]                         | W  |
+| `battery_power`         | Battery terminal power, positive when charging [W]                         | W  |
+| `shunt_power`         | Array power dumped in the shunt regulator [W]                         | W  |
+| `bus_supply`         | Power from the array regulator onto the bus [W]                         | W  |
+| `surplus`         | Bus supply minus load demand [W]                         | W  |
 | `charge_acceptance`         | Fraction of the surplus the battery accepts (charge taper)                         | --  |
 | `discharge_availability`         | Fraction of the deficit the battery can supply                         | --  |
 """
@@ -96,19 +113,30 @@ empty, the part of the load it cannot supply goes unserved.
 
   ### Final Path Parameters
   append!(__vars, @variables (array_power(t)::Real), [input = true])
-  append!(__vars, @variables (load_demand(t)::Real), [input = true])
-  append!(__vars, @variables (soc(t)::Real), [input = true])
-  append!(__vars, @variables (battery_power(t)::Real), [output = true])
-  append!(__vars, @variables (load_served(t)::Real), [output = true])
-  append!(__vars, @variables (shunt_power(t)::Real), [output = true])
 
   ### Variables (declarations)
+  append!(__vars, @variables (load_demand(t)::Real), [description = "Total power requested by everything on the bus [W]"])
+  append!(__vars, @variables (load_served(t)::Real), [description = "Load power actually supplied [W]"])
+  append!(__vars, @variables (battery_power(t)::Real), [description = "Battery terminal power, positive when charging [W]"])
+  append!(__vars, @variables (shunt_power(t)::Real), [description = "Array power dumped in the shunt regulator [W]"])
   append!(__vars, @variables (bus_supply(t)::Real), [description = "Power from the array regulator onto the bus [W]"])
   append!(__vars, @variables (surplus(t)::Real), [description = "Bus supply minus load demand [W]"])
   append!(__vars, @variables (charge_acceptance(t)::Real), [description = "Fraction of the surplus the battery accepts (charge taper)"])
   append!(__vars, @variables (discharge_availability(t)::Real), [description = "Fraction of the deficit the battery can supply"])
 
   ### Variables (assignments)
+  __ovr_load_demand = pop!(__overrides, "load_demand", nothing); isnothing(__ovr_load_demand) || push!(__eqs, load_demand ~ __ovr_load_demand)
+  __ovr_load_demand__initial = pop!(__overrides, "load_demand.initial", nothing); isnothing(__ovr_load_demand__initial) || (__initial_conditions[load_demand] = __ovr_load_demand__initial)
+  __ovr_load_demand__guess = pop!(__overrides, "load_demand.guess", nothing)
+  __ovr_load_served = pop!(__overrides, "load_served", nothing); isnothing(__ovr_load_served) || push!(__eqs, load_served ~ __ovr_load_served)
+  __ovr_load_served__initial = pop!(__overrides, "load_served.initial", nothing); isnothing(__ovr_load_served__initial) || (__initial_conditions[load_served] = __ovr_load_served__initial)
+  __ovr_load_served__guess = pop!(__overrides, "load_served.guess", nothing)
+  __ovr_battery_power = pop!(__overrides, "battery_power", nothing); isnothing(__ovr_battery_power) || push!(__eqs, battery_power ~ __ovr_battery_power)
+  __ovr_battery_power__initial = pop!(__overrides, "battery_power.initial", nothing); isnothing(__ovr_battery_power__initial) || (__initial_conditions[battery_power] = __ovr_battery_power__initial)
+  __ovr_battery_power__guess = pop!(__overrides, "battery_power.guess", nothing)
+  __ovr_shunt_power = pop!(__overrides, "shunt_power", nothing); isnothing(__ovr_shunt_power) || push!(__eqs, shunt_power ~ __ovr_shunt_power)
+  __ovr_shunt_power__initial = pop!(__overrides, "shunt_power.initial", nothing); isnothing(__ovr_shunt_power__initial) || (__initial_conditions[shunt_power] = __ovr_shunt_power__initial)
+  __ovr_shunt_power__guess = pop!(__overrides, "shunt_power.guess", nothing)
   __ovr_bus_supply = pop!(__overrides, "bus_supply", nothing); isnothing(__ovr_bus_supply) || push!(__eqs, bus_supply ~ __ovr_bus_supply)
   __ovr_bus_supply__initial = pop!(__overrides, "bus_supply.initial", nothing); isnothing(__ovr_bus_supply__initial) || (__initial_conditions[bus_supply] = __ovr_bus_supply__initial)
   __ovr_bus_supply__guess = pop!(__overrides, "bus_supply.guess", nothing)
@@ -126,11 +154,17 @@ empty, the part of the load it cannot supply goes unserved.
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named battery = SpacePowerWorkshop.PowerBus())
+  push!(__systems, @named bus = SpacePowerWorkshop.PowerBus())
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
+  isnothing(__ovr_load_demand__guess) || (__guesses[load_demand] = __ovr_load_demand__guess)
+  isnothing(__ovr_load_served__guess) || (__guesses[load_served] = __ovr_load_served__guess)
+  isnothing(__ovr_battery_power__guess) || (__guesses[battery_power] = __ovr_battery_power__guess)
+  isnothing(__ovr_shunt_power__guess) || (__guesses[shunt_power] = __ovr_shunt_power__guess)
   isnothing(__ovr_bus_supply__guess) || (__guesses[bus_supply] = __ovr_bus_supply__guess)
   isnothing(__ovr_surplus__guess) || (__guesses[surplus] = __ovr_surplus__guess)
   isnothing(__ovr_charge_acceptance__guess) || (__guesses[charge_acceptance] = __ovr_charge_acceptance__guess)
@@ -142,10 +176,13 @@ empty, the part of the load it cannot supply goes unserved.
   __assertions = []
 
   ### Equations
+  push!(__eqs, bus.soc ~ battery.soc)
+  push!(__eqs, load_demand ~ -bus.power)
+  push!(__eqs, battery_power ~ -battery.power)
   push!(__eqs, bus_supply ~ regulator_efficiency * array_power)
   push!(__eqs, surplus ~ bus_supply - load_demand)
-  push!(__eqs, charge_acceptance ~ min(max((1 - soc) / charge_taper, 0.0), 1.0))
-  push!(__eqs, discharge_availability ~ min(max(soc / empty_band, 0.0), 1.0))
+  push!(__eqs, charge_acceptance ~ min(max((1 - battery.soc) / charge_taper, 0.0), 1.0))
+  push!(__eqs, discharge_availability ~ min(max(battery.soc / empty_band, 0.0), 1.0))
   push!(__eqs, battery_power ~ ifelse(surplus > 0, min(surplus, max_charge_power) * charge_acceptance, surplus * discharge_availability))
   push!(__eqs, load_served ~ ifelse(surplus > 0, load_demand, load_demand + surplus * (1 - discharge_availability)))
   push!(__eqs, shunt_power ~ ifelse(surplus > 0, surplus - battery_power, 0.0))
