@@ -1,0 +1,149 @@
+"""
+Orbit and Sun environment of a satellite, computed with SatelliteToolbox.jl.
+
+The satellite is propagated with SatelliteToolbox's J2 analytical propagator from
+mean Keplerian elements, and the Sun with its Astronomical-Almanac ephemeris, both
+in the mean-of-date frame. Earth's shadow uses a conical model with penumbra, so
+`sunlit` changes continuously through eclipse entry and exit.
+
+All Sun directions are unit vectors in the satellite's local orbital frame (LVLH):
+`x` along-track (about the velocity direction), `y` along the negative orbit normal,
+`z` towards nadir.
+
+Implemented in Julia (`dyad/orbit_environment.jl`); the propagator is rebuilt from
+the parameters whenever they change, so orbits can be swept without recompiling.
+"""
+external component OrbitEnvironment
+  "Sun unit vector, along-track component (LVLH x)"
+  sun_x = RealOutput() {^sun_x}
+  "Sun unit vector, negative orbit-normal component (LVLH y)"
+  sun_y = RealOutput() {^sun_y}
+  "Sun unit vector, nadir component (LVLH z)"
+  sun_z = RealOutput() {^sun_z}
+  "Visible fraction of the solar disk: 1 in full Sun, 0 in umbra"
+  sunlit = RealOutput() {^sunlit}
+  "Beta angle, between the orbit plane and the Sun direction [rad]"
+  beta = RealOutput() {^beta}
+  "Solar flux relative to its value at 1 AU"
+  flux_ratio = RealOutput() {^flux_ratio}
+  "Altitude above the Earth's equatorial radius [m]"
+  altitude = RealOutput() {^altitude}
+  "Cosine of the angle between nadir and the Sun direction"
+  nadir_sun_cos = RealOutput() {^nadir_sun_cos}
+  "Semi-major axis [m]"
+  parameter semi_major_axis::Real = 6928137.0
+  "Eccentricity"
+  parameter eccentricity::Real = 0.001
+  "Inclination [rad]"
+  parameter inclination::Real = 1.7034
+  "Right ascension of the ascending node at epoch [rad]"
+  parameter raan::Real = 0.0
+  "Argument of perigee [rad]"
+  parameter arg_perigee::Real = 0.0
+  "True anomaly at epoch [rad]"
+  parameter true_anomaly::Real = 0.0
+  "Epoch as a Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/OrbitEnvironment.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
+  },
+  "_links": {
+    "sun_x": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 50, "x2": 1050, "y2": 150}}}},
+    "sun_y": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 164, "x2": 1050, "y2": 264}}}},
+    "sun_z": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 279, "x2": 1050, "y2": 379}}}},
+    "flux_ratio": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 393, "x2": 1050, "y2": 493}}}},
+    "sunlit": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 507, "x2": 1050, "y2": 607}}}},
+    "beta": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 621, "x2": 1050, "y2": 721}}}},
+    "altitude": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 736, "x2": 1050, "y2": 836}}}},
+    "nadir_sun_cos": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 850, "x2": 1050, "y2": 950}}}}
+  }
+}
+end
+
+"""
+Mission orbit defined the way mission engineers specify it.
+
+A circular-ish LEO orbit given by altitude and either:
+- sun-synchronous: the inclination comes from the J2 sun-synchronous condition and
+  the node from the local time of the descending node (LTDN), or
+- inclined: an explicit inclination and the node at the mission start date, drifted
+  to the simulated date with the J2 node regression rate.
+
+`epoch` is the date being simulated (the season), so the same mission can be
+evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
+(SatelliteToolbox.jl).
+"""
+component MissionOrbit
+  "Sun unit vector, along-track component (LVLH x)"
+  sun_x = RealOutput() {^sun_x}
+  "Sun unit vector, negative orbit-normal component (LVLH y)"
+  sun_y = RealOutput() {^sun_y}
+  "Sun unit vector, nadir component (LVLH z)"
+  sun_z = RealOutput() {^sun_z}
+  "Visible fraction of the solar disk"
+  sunlit = RealOutput() {^sunlit}
+  "Beta angle [rad]"
+  beta = RealOutput() {^beta}
+  "Solar flux relative to 1 AU"
+  flux_ratio = RealOutput() {^flux_ratio}
+  "Orbit and Sun geometry from SatelliteToolbox"
+  env = OrbitEnvironment(semi_major_axis = semi_major_axis, eccentricity = eccentricity,
+                         inclination = inclination, raan = raan, epoch = epoch) {^env}
+  "Mean altitude [m]"
+  parameter altitude::Real = 550e3
+  "Eccentricity"
+  parameter eccentricity::Real = 0.001
+  "Sun-synchronous orbit (1) or explicit inclination (0)"
+  parameter sun_synchronous::Real = 1
+  "Local time of the descending node, hours (sun-synchronous orbits)"
+  parameter ltdn_hours::Real = 10.5
+  "Inclination in degrees (used when not sun-synchronous)"
+  parameter inclination_deg::Real = 51.6
+  "Node (RAAN) in degrees at the mission start (used when not sun-synchronous)"
+  parameter raan_deg::Real = 0.0
+  "Mission start, Julian date (UTC)"
+  parameter mission_start::Real = 2461041.5
+  "Date being simulated, Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+  "Semi-major axis [m]"
+  parameter semi_major_axis::Real = 6378137.0 + altitude
+  "Inclination [rad]"
+  parameter inclination::Real = ifelse(sun_synchronous > 0.5,
+                                       sun_synchronous_inclination(semi_major_axis, eccentricity),
+                                       deg2rad(inclination_deg))
+  "Node at the simulated date [rad]"
+  parameter raan::Real = ifelse(sun_synchronous > 0.5,
+                                raan_from_ltdn(ltdn_hours, epoch),
+                                deg2rad(raan_deg) + raan_drift_rate(semi_major_axis, eccentricity, inclination) * (epoch - mission_start) * 86400)
+relations
+  connect(env.sun_x, sun_x) {^mo1}
+  connect(env.sun_y, sun_y) {^mo2}
+  connect(env.sun_z, sun_z) {^mo3}
+  connect(env.sunlit, sunlit) {^mo4}
+  connect(env.beta, beta) {^mo5}
+  connect(env.flux_ratio, flux_ratio) {^mo6}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/MissionOrbit.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
+  },
+  "_links": {
+    "sun_x": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 50, "x2": 1050, "y2": 150}}}},
+    "sun_y": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 210, "x2": 1050, "y2": 310}}}},
+    "sun_z": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 370, "x2": 1050, "y2": 470}}}},
+    "flux_ratio": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 530, "x2": 1050, "y2": 630}}}},
+    "sunlit": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 690, "x2": 1050, "y2": 790}}}},
+    "beta": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 850, "x2": 1050, "y2": 950}}}},
+    "env": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 250, "y1": 250, "x2": 650, "y2": 650, "rot": 0}}}},
+    "mo1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 700, "y": 290}, {"x": 700, "y": 100}], "E": 2}], "renderStyle": "standard"}},
+    "mo2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 730, "y": 335.6}, {"x": 730, "y": 260}], "E": 2}], "renderStyle": "standard"}},
+    "mo3": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 860, "y": 381.6}, {"x": 860, "y": 420}], "E": 2}], "renderStyle": "standard"}},
+    "mo4": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 800, "y": 472.8}, {"x": 800, "y": 740}], "E": 2}], "renderStyle": "standard"}},
+    "mo5": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 770, "y": 518.4}, {"x": 770, "y": 900}], "E": 2}], "renderStyle": "standard"}},
+    "mo6": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 830, "y": 427.2}, {"x": 830, "y": 580}], "E": 2}], "renderStyle": "standard"}}
+  }
+}
+end

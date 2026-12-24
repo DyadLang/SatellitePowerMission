@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+<line x1="160" y1="180" x2="160" y2="820" stroke="#3b4a6b" stroke-width="28" stroke-linecap="round"/>
+<line x1="160" y1="270" x2="440" y2="270" stroke="#3b4a6b" stroke-width="10"/>
+<line x1="160" y1="500" x2="440" y2="500" stroke="#3b4a6b" stroke-width="10"/>
+<line x1="160" y1="730" x2="440" y2="730" stroke="#3b4a6b" stroke-width="10"/>
+<rect x="440" y="200" width="200" height="140" rx="20" fill="#fff" stroke="#3b4a6b" stroke-width="12"/>
+<rect x="440" y="430" width="200" height="140" rx="20" fill="#fff" stroke="#3b4a6b" stroke-width="12"/>
+<rect x="440" y="660" width="200" height="140" rx="20" fill="#fff" stroke="#3b4a6b" stroke-width="12"/>
+<circle cx="540" cy="270" r="45" fill="#cfe3fb" stroke="#257de0" stroke-width="12"/>
+<rect x="660" y="230" width="90" height="80" rx="10" fill="#3b4a6b"/>
+<polyline points="460,500 490,450 530,550 570,450 610,550 625,500" fill="none" stroke="#ec4647" stroke-width="12" stroke-linejoin="round"/>
+<path d="M690,560 q-25,-35 0,-70 t0,-70" fill="none" stroke="#ec4647" stroke-width="10"/>
+<path d="M760,560 q-25,-35 0,-70 t0,-70" fill="none" stroke="#ec4647" stroke-width="10"/>
+<rect x="495" y="690" width="90" height="80" fill="#3b4a6b"/>
+<line x1="660" y1="700" x2="760" y2="700" stroke="#3b4a6b" stroke-width="10"/>
+<line x1="660" y1="730" x2="760" y2="730" stroke="#3b4a6b" stroke-width="10"/>
+<line x1="660" y1="760" x2="760" y2="760" stroke="#3b4a6b" stroke-width="10"/>
+</svg>

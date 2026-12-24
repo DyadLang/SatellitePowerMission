@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+  <defs><marker id="pv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2a600"/></marker></defs>
+
+  <polygon points="300.0,300.0 700.0,300.0 700.0,700.0 300.0,700.0" fill="#cfe3fb" stroke="#257de0" stroke-width="14" stroke-linejoin="round"/>
+  <line x1="433.3333333333333" y1="300" x2="433.3333333333333" y2="700" stroke="#257de0" stroke-width="8.4"/>
+  <line x1="566.6666666666666" y1="300" x2="566.6666666666666" y2="700" stroke="#257de0" stroke-width="8.4"/>
+  <line x1="300.0" y1="433.3333333333333" x2="700.0" y2="433.3333333333333" stroke="#257de0" stroke-width="8.4"/>
+  <line x1="300.0" y1="566.6666666666666" x2="700.0" y2="566.6666666666666" stroke="#257de0" stroke-width="8.4"/>
+
+  <line x1="120" y1="120" x2="270" y2="270" stroke="#f2a600" stroke-width="16" marker-end="url(#pv)"/>
+  <line x1="230" y1="80" x2="370" y2="230" stroke="#f2a600" stroke-width="16" marker-end="url(#pv)"/>
+  <line x1="500" y1="40" x2="500" y2="300" stroke="#3b4a6b" stroke-width="12"/>
+  <line x1="500" y1="700" x2="500" y2="960" stroke="#3b4a6b" stroke-width="12"/>
+    <text x="600" y="200" font-family="Helvetica, Arial, sans-serif" font-size="130" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">+</text>
+
+    <text x="600" y="800" font-family="Helvetica, Arial, sans-serif" font-size="130" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">−</text>
+
+</svg>

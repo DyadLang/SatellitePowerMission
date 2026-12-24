@@ -1,0 +1,131 @@
+# Component tests with answers worked out by hand. `Pkg.test()` runs them.
+
+"""
+A 25 W payload on a satellite with no sunlight for one hour. The battery supplies it all.
+
+By hand: energy taken = 25 W · 1 h / 0.95 = 26.32 Wh, so the state of charge falls from 1
+to 1 − 26.32/160 = 0.83553.
+"""
+test component BatteryDischargeTest
+  battery = Battery()
+  pcu = PowerControlUnit()
+  hosted = HostedPayload(power = 25)
+relations
+  pcu.array_power = 0
+  connect(pcu.battery, battery.terminal)
+  connect(pcu.bus, hosted.bus)
+metadata {
+  "Dyad": {
+    "tests": {
+      "case1": {
+        "stop": 3600,
+        "atol": {"battery.soc": 0.0001, "pcu.load_demand": 0.001},
+        "expect": {
+          "initial": {"battery.soc": 1.0, "pcu.load_demand": 25.0},
+          "final": {"battery.soc": 0.83553, "pcu.load_demand": 25.0}
+        }
+      }
+    }
+  }
+}
+end
+
+"""
+The same hour with a battery that is 5 years old and two payloads on the bus.
+
+By hand: capacity left = 160 · 0.956⁵ = 127.76 Wh; the bus adds 25 W + 15 W = 40 W; energy
+taken = 40/0.95 = 42.11 Wh; final state of charge = 1 − 42.11/127.76 = 0.67044.
+"""
+test component AgedBatteryTwoPayloadsTest
+  battery = Battery(mission_years = 5)
+  pcu = PowerControlUnit()
+  first = HostedPayload(power = 25)
+  second = HostedPayload(power = 15)
+relations
+  pcu.array_power = 0
+  connect(pcu.battery, battery.terminal)
+  connect(pcu.bus, first.bus, second.bus)
+metadata {
+  "Dyad": {
+    "tests": {
+      "case1": {
+        "stop": 3600,
+        "atol": {"battery.soc": 0.0001, "pcu.load_demand": 0.001},
+        "expect": {"final": {"battery.soc": 0.67044, "pcu.load_demand": 40.0}}
+      }
+    }
+  }
+}
+end
+
+"""
+Steady panel temperature with 300 W of heat from the cells, no albedo.
+
+By hand, deployed wing (both faces radiate, 60 W/m² Earth infrared):
+T = ((300 + 60 · 0.6) / (1.7 σ · 0.6))^¼ = 276.08 K.
+Body-mounted panel (front face only): T = (300 / (0.85 σ · 0.6))^¼ = 319.14 K.
+"""
+test component PanelTemperatureTest
+  wing = ArrayThermal()
+  body = ArrayThermal(back_exposure = 0)
+  wing_heat = ThermalComponents.Sources.FixedHeatFlow(Q_flow = 300)
+  body_heat = ThermalComponents.Sources.FixedHeatFlow(Q_flow = 300)
+relations
+  wing.sunlit = 0
+  body.sunlit = 0
+  connect(wing_heat.port, wing.heat)
+  connect(body_heat.port, body.heat)
+metadata {
+  "Dyad": {
+    "tests": {
+      "case1": {
+        "stop": 20000,
+        "atol": {"wing.temperature": 0.05, "body.temperature": 0.05},
+        "expect": {"final": {"wing.temperature": 276.08, "body.temperature": 319.14}}
+      }
+    }
+  }
+}
+end
+
+"""
+Array power at normal incidence, held at two temperatures.
+
+By hand, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 195.13 W. Cells lose
+0.22 % per kelvin, so 50 K hotter gives 195.13 · 0.89 = 173.66 W. After 5 years at 28 °C:
+195.13 · 0.9725⁵ = 169.73 W.
+"""
+test component ArrayPowerTest
+  reference = SolarArray()
+  hot = SolarArray()
+  aged = SolarArray(mission_years = 5)
+  cool_plate = ThermalComponents.Sources.FixedTemperature(T = 301.15)
+  hot_plate = ThermalComponents.Sources.FixedTemperature(T = 351.15)
+  "Time marker, so the model has a state to integrate"
+  variable clock::Real
+relations
+  initial clock = 0
+  der(clock) = 1
+  reference.cos_incidence = 1
+  reference.sunlit = 1
+  reference.flux_ratio = 1
+  hot.cos_incidence = 1
+  hot.sunlit = 1
+  hot.flux_ratio = 1
+  aged.cos_incidence = 1
+  aged.sunlit = 1
+  aged.flux_ratio = 1
+  connect(reference.heat, aged.heat, cool_plate.port)
+  connect(hot.heat, hot_plate.port)
+metadata {
+  "Dyad": {
+    "tests": {
+      "case1": {
+        "stop": 1,
+        "atol": {"reference.power": 0.02, "hot.power": 0.02, "aged.power": 0.02},
+        "expect": {"final": {"reference.power": 195.13, "hot.power": 173.66, "aged.power": 169.73}}
+      }
+    }
+  }
+}
+end

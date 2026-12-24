@@ -78,12 +78,12 @@
   __assertions = []
 
   ### Equations
-  push!(__eqs, cell.G ~ temp.G_eff)
-  push!(__eqs, cell.T_reading ~ temp.T)
   push!(__eqs, connect(ground.g, cell.n, converter.n))
   push!(__eqs, connect(cell.p, i.n))
   push!(__eqs, connect(i.p, converter.p))
   push!(__eqs, connect(cell.Vt, converter.Vt))
+  push!(__eqs, connect(temp.G_eff, cell.G))
+  push!(__eqs, connect(temp.T, cell.T_reading))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
