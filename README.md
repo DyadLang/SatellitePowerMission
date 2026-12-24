@@ -13,9 +13,10 @@ orbit to the solar array, its temperature, the battery and the loads.
 
 *The `MissionExplorer` analysis with the payload added: the satellite no longer meets every requirement.*
 
-At the end of the mission, in the worst season, after 30 orbits:
+At the end of the mission, in the worst season. The battery values are the worst of 30 orbits, and the
+camera value is for the last five:
 
-| Change | Battery used in one orbit (limit 30 %) | Battery filled again (limit 98 %) | Camera work done | Result |
+| Change | Most battery used in one orbit (limit 30 %) | Lowest recharge (limit 98 %) | Camera work done | Result |
 |---|---|---|---|---|
 | None | 38 % | 77 % | 87 % | fails: the battery runs down and the camera is switched off |
 | Bigger battery, 160 → 300 Wh | 21 % | 66 % | 93 % | fails the same way, only later |
@@ -23,7 +24,8 @@ At the end of the mission, in the worst season, after 30 orbits:
 | Both: battery 230 Wh and array 0.7 m² | 27 % | 100 % | 100 % | **works**, +0.9 kg |
 
 The pane simulates three orbits, so it shows 43.5 % for the first row: the total fall from a full
-battery, not the use in one orbit.
+battery, not the use in one orbit. In a longer run the first row settles at about 35 % in each orbit,
+because the battery no longer fills and the camera is switched off for part of the time.
 
 Over a range of payloads, each extra 10 W costs about 0.4 kg of array and battery.
 
