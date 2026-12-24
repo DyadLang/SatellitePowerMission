@@ -76,7 +76,7 @@ Checked at the worst-case seasons of the year (longest eclipse, extreme beta ang
 - `Battery`, `PowerControlUnit` (regulator efficiency, charge limit and taper, shunt) and `PowerLoads` (bus, heaters, payload, load shedding).
 - `HostedPayload`: a customer's payload.
 
-The battery, the power control unit and every load join a **power bus** (`PowerBus` connector). The flows on the bus add up by themselves, so a new load needs one block and one wire. `SatelliteWithHostedPayload` shows the result, and [docs/live-demo.md](docs/live-demo.md) gives the steps.
+The battery, the power control unit and every load join a **power bus** (`PowerBus` connector). The flows on the bus add up by themselves, so a new load needs one block and one wire. `SatelliteWithHostedPayload` shows the result. Download [docs/mission-deck.html](docs/mission-deck.html) and open it in a browser for the slides.
 
 Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in a fraction of a second.
 
