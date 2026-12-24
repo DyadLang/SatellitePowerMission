@@ -36,14 +36,24 @@ component TempSensor
     parameter sunlight::RealInterpolator = sunlight_interp
 
     # Effective irradiance at solar panel [W/m^2]
-    G_eff = RealOutput()
+    G_eff = RealOutput() {^G_eff}
     # Panel temperature [K]
-    T = RealOutput()
-    time = RealInput()
+    T = RealOutput() {^T}
+    time = RealInput() {^time}
 relations
     # Compute the effective solar irradiance
     G_eff = max(G * cos(theta(time)) * sunlight(time), 0)
     # Compute the temperature
     T = max(((α * G_eff)/(ϵ * σ))^(1/4), 125)
-
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/TempSensor.svg"},
+    "labels": []
+  },
+  "_links": {
+    "time": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
+    "G_eff": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 250, "x2": 1050, "y2": 350}}}},
+    "T": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 650, "x2": 1050, "y2": 750}}}}
+  }
+}
 end

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+<rect x="150" y="150" width="700" height="700" fill="#fff" stroke="#3b4a6b" stroke-width="14"/>
+<line x1="150" y1="850" x2="850" y2="150" stroke="#3b4a6b" stroke-width="10"/>
+  <text x="330" y="290" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">DC</text>
+
+  <text x="670" y="640" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">DC</text>
+
+<line x1="240" y1="400" x2="420" y2="400" stroke="#3b4a6b" stroke-width="10"/>
+<line x1="580" y1="750" x2="760" y2="750" stroke="#3b4a6b" stroke-width="10"/>
+  <text x="330" y="930" font-family="Helvetica, Arial, sans-serif" font-size="80" font-weight="bold" fill="#257de0" text-anchor="middle" dominant-baseline="central">MPPT</text>
+
+</svg>

@@ -13,11 +13,21 @@ component SolarPanelSimple
     parameter ϵ::Real = 0.8
     parameter σ::Real = 5.67e-8
 
-    θ = RealInput()
-    in_sunlight = RealInput()
+    θ = RealInput() {^θ}
+    in_sunlight = RealInput() {^in_sunlight}
 relations
     T = ((α * G_eff)/(ϵ * σ))^(1/4)
     G_eff = max(G * cos(θ) * in_sunlight, 0)
     η = η_ref*(1 - β*(T - T_ref))
     P = G_eff * A * η
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/SolarPanel.svg"},
+    "labels": []
+  },
+  "_links": {
+    "θ": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 250, "x2": 50, "y2": 350}}}},
+    "in_sunlight": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750}}}}
+  }
+}
 end

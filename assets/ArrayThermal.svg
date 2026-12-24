@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+  <defs><marker id="th" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ec4647"/></marker></defs>
+  <defs><marker id="ths" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2a600"/></marker></defs>
+
+  <line x1="150" y1="520" x2="640" y2="520" stroke="#257de0" stroke-width="36" stroke-linecap="round"/>
+  <line x1="200" y1="170" x2="290" y2="460" stroke="#f2a600" stroke-width="14" marker-end="url(#ths)"/>
+  <path d="M400,470 q-30,-45 0,-90 t0,-90 t0,-90" fill="none" stroke="#ec4647" stroke-width="12" marker-end="url(#th)"/>
+  <path d="M530,470 q-30,-45 0,-90 t0,-90 t0,-90" fill="none" stroke="#ec4647" stroke-width="12" marker-end="url(#th)"/>
+  <path d="M400,570 q-30,45 0,90 t0,90 t0,90" fill="none" stroke="#ec4647" stroke-width="12" marker-end="url(#th)"/>
+  <path d="M530,570 q-30,45 0,90 t0,90 t0,90" fill="none" stroke="#ec4647" stroke-width="12" marker-end="url(#th)"/>
+  <rect x="765" y="220" width="70" height="440" rx="35" fill="#fff" stroke="#3b4a6b" stroke-width="12"/>
+  <rect x="785" y="420" width="30" height="260" fill="#ec4647"/>
+  <circle cx="800" cy="720" r="75" fill="#ec4647" stroke="#3b4a6b" stroke-width="12"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+  <defs><marker id="iv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b4a6b"/></marker></defs>
+
+  <line x1="180" y1="820" x2="180" y2="170" stroke="#3b4a6b" stroke-width="12" marker-end="url(#iv)"/>
+  <line x1="180" y1="820" x2="850" y2="820" stroke="#3b4a6b" stroke-width="12" marker-end="url(#iv)"/>
+  <path d="M180,330 L560,345 C650,350 690,420 720,820" fill="none" stroke="#257de0" stroke-width="18"/>
+  <circle cx="615" cy="380" r="26" fill="#f2a600" stroke="#3b4a6b" stroke-width="8"/>
+    <text x="120" y="220" font-family="Helvetica, Arial, sans-serif" font-size="90" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">I</text>
+
+    <text x="830" y="900" font-family="Helvetica, Arial, sans-serif" font-size="90" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">V</text>
+
+</svg>

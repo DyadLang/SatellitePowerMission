@@ -1,14 +1,33 @@
 component SolarPanel
-    cell = PVCell()
-    converter = DCDC_MPPT()
-    i = ElectricalComponents.Analog.Sensors.CurrentSensor()
-    ground = ElectricalComponents.Analog.Basic.Ground()
-    temp = TempSensor()
+    cell = PVCell() {^cell}
+    converter = DCDC_MPPT() {^converter}
+    i = ElectricalComponents.Analog.Sensors.CurrentSensor() {^i}
+    ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+    temp = TempSensor() {^temp}
 relations
-    connect(ground.g, cell.n, converter.n)
-    connect(cell.p, i.n)
-    connect(i.p, converter.p)
-    connect(cell.Vt, converter.Vt)
-    cell.G = temp.G_eff
-    cell.T_reading = temp.T
+    connect(ground.g, cell.n, converter.n) {^spn1}
+    connect(cell.p, i.n) {^spn2}
+    connect(i.p, converter.p) {^spn3}
+    connect(cell.Vt, converter.Vt) {^spn4}
+    connect(temp.G_eff, cell.G) {^spn5}
+    connect(temp.T, cell.T_reading) {^spn6}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/SolarPanel.svg"},
+    "labels": []
+  },
+  "_links": {
+    "temp": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 60, "y1": 380, "x2": 200, "y2": 520, "rot": 0}}}},
+    "i": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 340, "y1": 200, "x2": 440, "y2": 300, "rot": 90}}}},
+    "ground": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 340, "y1": 640, "x2": 440, "y2": 740, "rot": 0}}}},
+    "converter": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 720, "y1": 380, "x2": 860, "y2": 520, "rot": 0}}}},
+    "cell": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 320, "y1": 380, "x2": 460, "y2": 520, "rot": 0}}}},
+    "spn1": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": 2, "E": -1}, {"S": 3, "M": [{"x": 900, "y": 450}, {"x": 900, "y": 600}], "E": -1}], "junctions": [{"x": 390, "y": 600}], "renderStyle": "standard"}},
+    "spn2": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "spn3": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 390, "y": 150}, {"x": 680, "y": 150}, {"x": 680, "y": 450}], "E": 2}], "renderStyle": "standard"}},
+    "spn4": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 450}, {"x": 500, "y": 560}, {"x": 818, "y": 560}], "E": 2}], "renderStyle": "standard"}},
+    "spn5": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "spn6": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}}
+  }
+}
 end

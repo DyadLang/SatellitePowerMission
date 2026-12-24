@@ -14,8 +14,8 @@ component DCDC_MPPT
   variable stored_energy::Real
   variable charge_power::Real
 
-  T = RealInput()
-  Vt = RealInput()
+  T = RealInput() {^T}
+  Vt = RealInput() {^Vt}
 relations
   log(max(i/v, 0.1)) - c * v = β
   c = 1 / Vt
@@ -27,4 +27,14 @@ relations
   charge_power = min(max(i*v - hotel_load,
    -power_rate*(tanh(10*(stored_energy-0.2)) + 1)/2),
     power_rate*(tanh(10*(-stored_energy+capacity)) + 1)/2)
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/DCDC_MPPT.svg"},
+    "labels": []
+  },
+  "_links": {
+    "T": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50, "rot": 90}}}},
+    "Vt": {"Dyad": {"placement": {"icon": {"x1": 650, "y1": 950, "x2": 750, "y2": 1050, "rot": -90}}}}
+  }
+}
 end

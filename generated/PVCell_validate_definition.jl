@@ -195,9 +195,8 @@
   push!(__eqs, rolloff ~ (exp((V.v + Rs * Im.i) / (Vt * a)) - 1))
   push!(__eqs, Im.I ~ max(ipv - i0 * rolloff - (V.v + Rs * Im.I) / Rp, 0) * (1 - over_v))
   push!(__eqs, over_v ~ (tanh(2 * (V.v - Vocn)) + 1) / 2)
-  push!(__eqs, connect(Im.n, p))
+  push!(__eqs, connect(Im.n, p, V.p))
   push!(__eqs, connect(V.n, Im.p, n))
-  push!(__eqs, connect(V.p, Im.n))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

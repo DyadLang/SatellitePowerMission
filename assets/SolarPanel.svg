@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+  <polygon points="130.0,360.0 570.0,360.0 690.0,740.0 250.0,740.0" fill="#cfe3fb" stroke="#257de0" stroke-width="10" stroke-linejoin="round"/>
+  <line x1="276.66666666666663" y1="360" x2="396.66666666666663" y2="740" stroke="#257de0" stroke-width="6.0"/>
+  <line x1="423.3333333333333" y1="360" x2="543.3333333333333" y2="740" stroke="#257de0" stroke-width="6.0"/>
+  <line x1="170.0" y1="486.66666666666663" x2="610.0" y2="486.66666666666663" stroke="#257de0" stroke-width="6.0"/>
+  <line x1="210.0" y1="613.3333333333333" x2="650.0" y2="613.3333333333333" stroke="#257de0" stroke-width="6.0"/>
+
+  <circle cx="230" cy="200" r="70" fill="#f2a600"/>
+  <line x1="324.5" y1="200.0" x2="359.5" y2="200.0" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="296.8" y1="266.8" x2="321.6" y2="291.6" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="230.0" y1="294.5" x2="230.0" y2="329.5" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="163.2" y1="266.8" x2="138.4" y2="291.6" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="135.5" y1="200.0" x2="100.5" y2="200.0" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="163.2" y1="133.2" x2="138.4" y2="108.4" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="230.0" y1="105.5" x2="230.0" y2="70.5" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="296.8" y1="133.2" x2="321.6" y2="108.4" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+
+  <rect x="680" y="420" width="200" height="200" fill="#fff" stroke="#3b4a6b" stroke-width="12"/>
+  <line x1="680" y1="620" x2="880" y2="420" stroke="#3b4a6b" stroke-width="8"/>
+    <text x="735" y="475" font-family="Helvetica, Arial, sans-serif" font-size="70" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">=</text>
+
+    <text x="825" y="565" font-family="Helvetica, Arial, sans-serif" font-size="70" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">=</text>
+
+  <line x1="640" y1="520" x2="680" y2="520" stroke="#3b4a6b" stroke-width="10"/>
+</svg>

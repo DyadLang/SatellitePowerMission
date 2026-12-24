@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect x="6" y="6" width="988" height="988" rx="70" fill="#ffffff" stroke="#84bfed" stroke-width="12"/>
+  <defs><marker id="pc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b4a6b"/></marker></defs>
+
+  <line x1="500" y1="200" x2="500" y2="800" stroke="#3b4a6b" stroke-width="28" stroke-linecap="round"/>
+  <line x1="90" y1="500" x2="470" y2="500" stroke="#3b4a6b" stroke-width="12" marker-end="url(#pc)"/>
+  <line x1="530" y1="500" x2="900" y2="500" stroke="#3b4a6b" stroke-width="12" marker-end="url(#pc)"/>
+  <line x1="530" y1="300" x2="900" y2="300" stroke="#3b4a6b" stroke-width="12" marker-end="url(#pc)"/>
+  <polyline points="530,700 600,700 625,650 675,750 725,650 775,750 800,700 860,700" fill="none" stroke="#ec4647" stroke-width="12" stroke-linejoin="round"/>
+  <line x1="860" y1="650" x2="860" y2="750" stroke="#3b4a6b" stroke-width="12"/>
+  <line x1="885" y1="670" x2="885" y2="730" stroke="#3b4a6b" stroke-width="12"/>
+  <circle cx="230" cy="330" r="55" fill="#f2a600"/>
+  <line x1="304.2" y1="330.0" x2="331.8" y2="330.0" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="282.5" y1="382.5" x2="301.9" y2="401.9" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="230.0" y1="404.2" x2="230.0" y2="431.8" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="177.5" y1="382.5" x2="158.1" y2="401.9" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="155.8" y1="330.0" x2="128.2" y2="330.0" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="177.5" y1="277.5" x2="158.1" y2="258.1" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="230.0" y1="255.8" x2="230.0" y2="228.2" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+  <line x1="282.5" y1="277.5" x2="301.9" y2="258.1" stroke="#f2a600" stroke-width="18" stroke-linecap="round"/>
+
+    <text x="270" y="650" font-family="Helvetica, Arial, sans-serif" font-size="80" font-weight="bold" fill="#3b4a6b" text-anchor="middle" dominant-baseline="central">MPPT</text>
+
+</svg>
