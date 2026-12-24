@@ -30,7 +30,7 @@ relations
                   ifelse(mode < 4.5, max(sun_x, 0.0), abs(sun_y)))))
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/ArrayPointing.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/ArrayPointing.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {
@@ -59,7 +59,7 @@ connector PowerBus
   "Power flowing into the connected unit [W]"
   flow power::Power
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SpacePowerWorkshop/PowerBus.svg"}}
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PowerBus.svg"}}
 }
 end
 
@@ -124,7 +124,7 @@ relations
   heat.Q_flow = power - absorbed
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/SolarArray.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/SolarArray.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {
@@ -188,7 +188,7 @@ relations
   temperature = panel.T
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/ArrayThermal.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/ArrayThermal.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
@@ -241,7 +241,7 @@ relations
   terminal.soc = soc
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/Battery.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/Battery.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
@@ -303,7 +303,7 @@ relations
   shunt_power = ifelse(surplus > 0, surplus - battery_power, 0.0)
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/PowerControlUnit.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/PowerControlUnit.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {
@@ -356,7 +356,7 @@ relations
   bus.power = bus_power + heater_power * (1 - sunlit) + payload_enabled
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/PowerLoads.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/PowerLoads.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
@@ -385,7 +385,7 @@ relations
   bus.power = power * (0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band))
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/HostedPayload.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/HostedPayload.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
@@ -507,7 +507,7 @@ relations
   der(shunt_energy) = pcu.shunt_power
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/SatellitePowerSystem.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/SatellitePowerSystem.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
@@ -546,7 +546,7 @@ component SatelliteWithHostedPayload
 relations
   connect(pcu.bus, customer_payload.bus) {^hosted_wire}
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SpacePowerWorkshop/SatellitePowerSystem.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SatellitePowerSystem.svg"}},
   "_links": {
     "customer_payload": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 470, "x2": 980, "y2": 590, "rot": 0}}}},
     "hosted_wire": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 740, "y": 410}, {"x": 920, "y": 410}], "E": 2}], "renderStyle": "standard"}}

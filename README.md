@@ -1,47 +1,50 @@
-# SpacePowerWorkshop.jl
+# SatellitePowerMission
 
-A Julia package for designing a satellite's solar power subsystem, combining orbital mechanics from [SatelliteToolbox.jl](https://github.com/JuliaSpace/SatelliteToolbox.jl), thermal modeling, and electrical component simulation using the [Dyad](https://help.juliahub.com/dyad/dev) modeling language.
+<img src="./assets/icon.svg" width="96" align="right"/>
 
-Originally presented in the [Power Subsystem Design for Small Satellites in Julia](https://juliahub.com/company/resources/power-subsystem-design-for-small-satellites-webinar) webinar by [JuliaHub](https://juliahub.com), it now also answers a **mission-level question**: does this satellite meet its power requirements in its worst orbits, and what changes if a customer adds a payload?
+A small satellite watches the Earth from a 550 km orbit. It makes its own power in sunlight and
+lives on its battery for about 35 minutes of every orbit. Now a customer wants to add a 25 W
+payload. **Can the satellite carry it for five years, and if not, what has to change?**
 
-![Mission Trade Explorer](assets/mission_trade_explorer.png)
+This demo answers that with one [Dyad](https://help.juliahub.com/dyad/dev) model that joins the
+orbit to the solar array, its temperature, the battery and the loads.
 
-## What is this thing?
+![The MissionExplorer pane: sliders for the design, a scorecard of requirements, and plots of battery charge and power](docs/images/explorer.png)
 
-This package contains:
-- **Mission-level Dyad model** (`dyad/MissionOrbit.dyad`, `dyad/MissionPower.dyad`): a satellite power system (solar array, array thermal model, battery, power control unit, loads) driven by an orbit environment that wraps SatelliteToolbox in a Dyad component
-- **Mission analysis layer** (`src/mission/`): requirement checks at worst-case seasons and at end of life, array and battery sizing, trade studies and constellation studies
-- **Mission Trade Explorer** (`apps/MissionTradeExplorer/`): a separate WGLMakie web app for exploring the trade space
-- **Workshop components** (`dyad/PVCell.dyad`, `SolarPanel.dyad`, `DCDC_MPPT.dyad`, `TempSensor.dyad`): circuit-level photovoltaic and MPPT models from the webinar
+*The `MissionExplorer` analysis with the payload added: the satellite no longer meets every requirement.*
 
-In the `scripts/` directory you will find:
-- `demo.jl`: Shows how to run the workshop models
-- `visualization/simple.jl`: Visualizes the satellite's orbit using Makie.jl and GeoMakie.jl
-- `visualization/dashboard.jl`: A 3D visualization of the satellite's orbit and power generation dynamics, plus ground track and satellite perspective
+At the end of the mission, in the worst season:
 
-## Installation
+| Change | Battery discharge (limit 30 %) | Recharged each orbit | Result |
+|---|---|---|---|
+| None | 43.5 % | no | fails |
+| Bigger battery, 160 → 300 Wh | 23.2 % | no: the array cannot refill it | fails |
+| Bigger array, 0.6 → 0.8 m² | 38.4 % | yes | fails |
+| Both: battery 230 Wh and array 0.7 m² | 26.7 % | yes | **works**, +0.9 kg |
 
-You will need to set up the [Dyad](https://help.juliahub.com/dyad/dev/) product to use this package.  This requires:
-- [a JuliaHub account](https://juliahub.com/ui)
-- [installing Dyad Studio, a VS Code extension](https://help.juliahub.com/dyad/dev/installation.html) — this package targets **Dyad 3.6** (Julia 1.13)
-- having the `DyadRegistry` available and using the JuliaHub package server (`JULIA_PKG_SERVER="https://juliahub.com"`), which Dyad Studio will set up automatically for you
+## Getting started
 
-Dyad Studio installs a `dyad-3.6.0` juliaup channel; run Julia from it with `julia +dyad-3.6.0` (the commands below assume it).
+1. [Download and install Dyad Studio](https://juliahub.com/products/dyad-download), then sign in
+   with a JuliaHub account. This demo needs Dyad 3.6.
+2. Get this demo, which is also part of the
+   [DyadDemos](https://github.com/DyadLang/DyadDemos) collection:
 
-Clone the repository and instantiate it:
-```bash
-git clone https://github.com/JuliaComputing/SpacePowerWorkshop.jl.git
-cd SpacePowerWorkshop.jl
-julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.instantiate()'
-```
+   ```sh
+   git clone https://github.com/DyadLang/SatellitePowerMission.git
+   ```
 
-The Dyad Community Registry has an older version (0.1.0) with only the workshop components. It does not have the mission model, so do not install the package from there.
+3. Open the `SatellitePowerMission` folder in Dyad Studio.
+4. Run the `MissionExplorer` analysis. It opens a tab with sliders for the payload, battery, solar
+   array, orbit and mission life. The first run compiles the model and can take a few minutes.
+   After that, the requirements and plots update when you move a slider.
 
-After changing any `.dyad` file, regenerate `generated/` with the Dyad compiler (`dyad compile .`, or Dyad Studio does it on save). Never edit `generated/` by hand.
+For a tour first, download the [slides](docs/mission-deck.html) and open them in a browser.
 
-## Mission-level analysis
+To add a payload to the model yourself, open the `SatellitePowerSystem` diagram, add a
+`HostedPayload` block and connect its `bus` to the `bus` of `pcu`. Then run `MissionExplorer` again,
+with its **Hosted payload** slider at 0 W, because the block already draws its own 25 W.
 
-### The reference mission
+## The mission
 
 A generic small Earth-observation satellite, in the style of SMAD / *Space Mission Engineering* examples:
 
@@ -53,7 +56,7 @@ A generic small Earth-observation satellite, in the style of SMAD / *Space Missi
 | Battery | 160 Wh Li-ion when new, about 80 % of that after 5 years |
 | Loads | 45 W bus, 10 W eclipse heaters, 90 W imager at 35 % duty in sunlight |
 
-### Requirements
+### What it must do
 
 Checked at the worst-case seasons of the year (longest eclipse, extreme beta angles, aphelion); power at end of life (aged array and aged battery), temperatures at beginning and end of life:
 
@@ -64,7 +67,9 @@ Checked at the worst-case seasons of the year (longest eclipse, extreme beta ang
 | Payload energy delivered (no load shedding) | ≥ 99 % |
 | Array temperature | −150 °C … +110 °C |
 
-### The Dyad model
+## The model
+
+![Dyad diagram of the satellite: orbit, pointing, array, thermal model, power control unit, battery, loads and the customer's payload](assets/satellite_with_hosted_payload.png)
 
 `SatellitePowerSystem` composes:
 
@@ -76,30 +81,15 @@ Checked at the worst-case seasons of the year (longest eclipse, extreme beta ang
 - `Battery`, `PowerControlUnit` (regulator efficiency, charge limit and taper, shunt) and `PowerLoads` (bus, heaters, payload, load shedding).
 - `HostedPayload`: a customer's payload.
 
-The battery, the power control unit and every load join a **power bus** (`PowerBus` connector). The flows on the bus add up by themselves, so a new load needs one block and one wire. `SatelliteWithHostedPayload` shows the result. Download [docs/mission-deck.html](docs/mission-deck.html) and open it in a browser for the slides.
+The battery, the power control unit and every load join a **power bus** (`PowerBus` connector). The flows on the bus add up by themselves, so a new load needs one block and one wire. `SatelliteWithHostedPayload` shows the result.
 
 Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in a fraction of a second.
 
-### Explore a design in Dyad Studio
+Other analyses to run: `ReferenceMissionTransient` (new satellite), `ReferenceMissionEndOfLife`
+(5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with
+the 25 W payload).
 
-Run the `MissionExplorer` analysis. It opens a tab with sliders for the hosted payload, battery, solar array, orbit and mission life. The requirements and plots update when you move a slider. The first run compiles the model, which can take a few minutes.
-
-The sliders start at the values in the Dyad model. When you change `SatellitePowerSystem`, for example by adding a block, run the analysis again to see the effect. Outside Dyad Studio, `MissionExplorer()` prints an address to open in a browser.
-
-Three more analyses come with the Dyad model: `ReferenceMissionTransient` (beginning of life), `ReferenceMissionEndOfLife` (5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with a 25 W hosted payload).
-
-### Can this satellite carry a customer's payload?
-
-A 25 W payload that runs day and night, at end of life and in the worst season:
-
-| Change | Battery discharge (limit 30 %) | Recharged each orbit | Result |
-|---|---|---|---|
-| None | 43.5 % | no | fails |
-| Battery 160 → 300 Wh | 23.2 % | no | fails |
-| Array 0.6 → 0.8 m² | 38.4 % | yes | fails |
-| Battery 230 Wh and array 0.7 m² | 26.7 % | yes | **works**, +0.9 kg |
-
-### What the model leaves out
+## What the model leaves out
 
 - **No flight or test data.** The checks are hand calculations and SatelliteAnalysis eclipse times.
 - **Assumed ageing:** 2.75 % per year for the array and 4.4 % per year for the battery. Use your own cell data.
@@ -110,10 +100,18 @@ A 25 W payload that runs day and night, at end of life and in the worst season:
 - **Watts, not volts.** The mission model has no bus voltage. The workshop's `SolarPanel` model has electrical pins.
 - "Payload energy delivered" cannot fail before the battery limit does, with the default settings.
 
-### From Julia
+## Use it from Julia
+
+Dyad Studio installs the `dyad-3.6.0` Julia channel. In the repository folder:
+
+```sh
+export JULIA_PKG_SERVER="https://juliahub.com"   # Dyad Studio sets this for you
+julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.instantiate()'
+julia +dyad-3.6.0 --project
+```
 
 ```julia
-using SpacePowerWorkshop
+using SatellitePowerMission
 
 d = reference_mission()
 ev = evaluate_design(d)                        # requirement scorecard at worst cases
@@ -133,7 +131,13 @@ cs.fleet_power_mass_common, cs.fleet_power_mass_tailored
 
 The first evaluation compiles the model. This takes from one to a few minutes, depending on the computer. After that, a full evaluation (six cases) takes well under a second.
 
-### Mission Trade Explorer (browser app)
+`MissionExplorer()` also runs here, and prints an address to open in a browser.
+
+## Mission Trade Explorer (browser app)
+
+A larger app with a 3D orbit view, season scans, trade grids and constellation studies:
+
+![Mission Trade Explorer](assets/mission_trade_explorer.png)
 
 ```bash
 julia +dyad-3.6.0 --project=apps/MissionTradeExplorer -e 'using Pkg; Pkg.instantiate()'
@@ -147,7 +151,12 @@ then open http://localhost:8080. The server compiles the model before it starts,
 
 `apps/MissionTradeExplorer/render.jl` saves static snapshots with CairoMakie.
 
-## Workshop components
+## The original workshop
+
+The circuit-level parts come from the
+[Power Subsystem Design for Small Satellites in Julia](https://juliahub.com/company/resources/power-subsystem-design-for-small-satellites-webinar)
+webinar. The code as shown there is in
+[SpacePowerWorkshop.jl](https://github.com/DyadLang/SpacePowerWorkshop.jl).
 
 - **TempSensor**: Thermal model accounting for solar irradiance and orbital conditions
 - **PVCell**: Photovoltaic cell with nonlinear I-V characteristics
@@ -155,30 +164,25 @@ then open http://localhost:8080. The server compiles the model before it starts,
 - **DCDC_MPPT**: DC-DC converter with Maximum Power Point Tracking
 - **SolarPanelSimple**: Simplified solar panel model for quick simulations
 
-## Visualization
+`scripts/demo.jl` runs them. `scripts/visualization/` has a 3D dashboard of the orbit and the power.
 
-Launch the interactive 3D dashboard to visualize satellite orbits and power generation:
-
-```bash
-cd scripts/visualization
-# make sure this project is instantiated first
-julia +dyad-3.6.0 --project=. dashboard.jl
-```
-
-## Project Structure
+## Working on this demo
 
 ```
-SpacePowerWorkshop.jl/
-├── dyad/                       # Dyad component definitions
-│   ├── MissionOrbit.dyad       #   orbit + SatelliteToolbox external component
-│   ├── MissionPower.dyad       #   satellite power system + analyses
-│   └── orbit_environment.jl    #   Julia implementation of OrbitEnvironment
-├── generated/                  # Generated by the Dyad compiler — do not edit
-├── src/
-│   ├── SpacePowerWorkshop.jl
-│   ├── mission/                # requirements, sizing, trades, constellations
-│   └── analysis/               # orbit data for the workshop components
-├── apps/MissionTradeExplorer/  # WGLMakie trade-space app (own environment)
-├── scripts/                    # workshop demo and visualization scripts
-└── test/                       # test suite
+dyad/                       Dyad source: orbit, power system, tests, analyses
+generated/                  written by the Dyad compiler; do not edit
+src/mission/                requirements, sizing, trades, constellations
+src/explorer/               the MissionExplorer pane
+src/analysis/               orbit data for the workshop parts
+apps/MissionTradeExplorer/  browser app (own environment)
+scripts/                    workshop demo and visualization (own environments)
+test/                       tests
 ```
+
+After changing a `.dyad` file, run `dyad compile .`, or let Dyad Studio do it on save. Run the tests with:
+
+```sh
+julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.test()'
+```
+
+Pass `test_args=["mission"]` to run one group: `components`, `mission`, `fleet` or `explorer`.

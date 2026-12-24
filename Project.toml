@@ -1,5 +1,5 @@
-name = "SpacePowerWorkshop"
-uuid = "8c5872ae-171c-4c52-b73c-5e25d4616bb7"
+name = "SatellitePowerMission"
+uuid = "c8ea9b07-a0c6-43cc-86df-f2aab8080bb6"
 license = "MIT"
 version = "0.1.0"
 authors = ["David Dinh <david.dinh@juliahub.com>", "Ben Chung <ben.chung@juliahub.com>", "Ranjan Anantharaman <ranjan.anantharaman@juliahub.com>", "Anshul Singhvi <anshul.singhvi@juliahub.com>"]

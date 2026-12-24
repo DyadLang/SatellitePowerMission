@@ -5,7 +5,7 @@
 
 
 using DyadInterface
-using SpacePowerWorkshop: AbstractMissionExplorerAnalysisSpec, MissionExplorerAnalysisSpec
+using SatellitePowerMission: AbstractMissionExplorerAnalysisSpec, MissionExplorerAnalysisSpec
 @kwdef struct MissionExplorerAnalysis__Spec <: AbstractMissionExplorerAnalysisSpec
   name::Symbol = :MissionExplorerAnalysis
   __overrides::Dict{SymbolicT, SymbolicT} = Dict{SymbolicT, SymbolicT}()

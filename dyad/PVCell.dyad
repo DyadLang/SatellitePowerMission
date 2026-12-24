@@ -45,7 +45,7 @@ relations
     over_v = (tanh(2*(V.v - Vocn)) + 1) / 2
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/PVCell.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/PVCell.svg"},
     "labels": []
   },
   "_links": {
@@ -105,7 +105,7 @@ relations
     over_v = (tanh(2*(V.v - Vocn)) + 1) / 2
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/PVCell.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/PVCell.svg"},
     "labels": []
   },
   "_links": {
@@ -133,7 +133,7 @@ relations
     vref.V = time*35/10
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/PVCellValidation.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/PVCellValidation.svg"},
     "labels": []
   },
   "_links": {

@@ -1,4 +1,4 @@
-module SpacePowerWorkshop
+module SatellitePowerMission
 
 # Orbit data and the `theta_interp` / `sunlight_interp` interpolators used by the
 # workshop's TempSensor component; must be defined before the generated definitions.
@@ -33,4 +33,4 @@ export MissionDesign, PowerRequirements, MassModel, reference_mission, update,
     trade_study, size_array, size_battery, constellation_planes, constellation_study,
     orbit_elements, orbit_track
 
-end # module SpacePowerWorkshop
+end # module SatellitePowerMission

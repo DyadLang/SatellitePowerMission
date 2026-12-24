@@ -1,6 +1,6 @@
 # This version only uses models implemented in Dyad (recommended)
 
-using SpacePowerWorkshop
+using SatellitePowerMission
 using ModelingToolkit
 using ModelingToolkit: remake
 using Plots
@@ -9,8 +9,8 @@ using Plots.PlotMeasures
 ################ 1. Temperature Sensor ################
 
 @mtkbuild temp = TempSensor() 
-prob1 = ODEProblem(temp, [], (0, SpacePowerWorkshop.end_time), [])
-sol1 = solve(prob1;  saveat=SpacePowerWorkshop.times_adj)
+prob1 = ODEProblem(temp, [], (0, SatellitePowerMission.end_time), [])
+sol1 = solve(prob1;  saveat=SatellitePowerMission.times_adj)
 
 # Temperature
 Plots.plot(sol1.t[1:86400], sol1[temp.T][1:86400],
@@ -50,7 +50,7 @@ plot!(sol4[validation_test.vref.V][1:9472], sol4[-validation_test.i.i][1:9472], 
 ################ 3. Solar Panel Simulation ################
 
 @mtkbuild panel = SolarPanel()
-prob5 = ODEProblem(panel, [panel.converter.β => -28, panel.converter.stored_energy => 1], (0.0, SpacePowerWorkshop.end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
+prob5 = ODEProblem(panel, [panel.converter.β => -28, panel.converter.stored_energy => 1], (0.0, SatellitePowerMission.end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
 sol5 = solve(prob5; dtmax=0.001)
 
 ##### Day 1 plots #####

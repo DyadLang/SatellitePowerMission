@@ -12,7 +12,7 @@ type RealInterpolator = func(::Real)::Real
 # `theta_interp` and `sunlight_interp`.
 #
 # Some notes I have from writing this:
-# - `using SpacePowerWorkshop: theta_interp(::Real)::Real` as suggested in the Dyad docs fails, \
+# - `using SatellitePowerMission: theta_interp(::Real)::Real` as suggested in the Dyad docs fails, \
 #   it's a lex and/or parse error but does not give me more information than that.
 # - How do I declare a variable as output or input?  Do I really have to create a connector specifically for this?
 #   - Following on this, can connectors be nested?
@@ -47,7 +47,7 @@ relations
     T = max(((α * G_eff)/(ϵ * σ))^(1/4), 125)
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/TempSensor.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/TempSensor.svg"},
     "labels": []
   },
   "_links": {

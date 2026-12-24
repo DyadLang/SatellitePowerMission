@@ -1,7 +1,7 @@
-using SpacePowerWorkshop
+using SatellitePowerMission
 using Test
 
-const SPW = SpacePowerWorkshop
+const SPW = SatellitePowerMission
 
 # Run everything, or only some groups: Pkg.test(test_args = ["components", "fleet"])
 const GROUPS = isempty(ARGS) ? ["components", "mission", "fleet", "explorer"] : ARGS

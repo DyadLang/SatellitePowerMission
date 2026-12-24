@@ -47,7 +47,7 @@ external component OrbitEnvironment
 relations
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/OrbitEnvironment.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/OrbitEnvironment.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
@@ -127,7 +127,7 @@ relations
   connect(env.flux_ratio, flux_ratio) {^mo6}
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/MissionOrbit.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/MissionOrbit.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {

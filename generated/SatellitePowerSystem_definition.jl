@@ -216,27 +216,27 @@ configuration, battery, loads, and mission life.
   __constants = Any[]
 
   ### Components
-  # Subcomponent orbit of type SpacePowerWorkshop.MissionOrbit
+  # Subcomponent orbit of type SatellitePowerMission.MissionOrbit
   __sub_orbit_overrides = __pop_subcomponent_overrides!(__overrides, "orbit")
-  push!(__systems, @named orbit = SpacePowerWorkshop.MissionOrbit(; altitude=altitude, sun_synchronous=sun_synchronous, ltdn_hours=ltdn_hours, inclination_deg=inclination_deg, raan_deg=raan_deg, mission_start=mission_start, epoch=epoch, __overrides = __sub_orbit_overrides))
-  # Subcomponent pointing of type SpacePowerWorkshop.ArrayPointing
+  push!(__systems, @named orbit = SatellitePowerMission.MissionOrbit(; altitude=altitude, sun_synchronous=sun_synchronous, ltdn_hours=ltdn_hours, inclination_deg=inclination_deg, raan_deg=raan_deg, mission_start=mission_start, epoch=epoch, __overrides = __sub_orbit_overrides))
+  # Subcomponent pointing of type SatellitePowerMission.ArrayPointing
   __sub_pointing_overrides = __pop_subcomponent_overrides!(__overrides, "pointing")
-  push!(__systems, @named pointing = SpacePowerWorkshop.ArrayPointing(; mode=pointing_mode, __overrides = __sub_pointing_overrides))
-  # Subcomponent array of type SpacePowerWorkshop.SolarArray
+  push!(__systems, @named pointing = SatellitePowerMission.ArrayPointing(; mode=pointing_mode, __overrides = __sub_pointing_overrides))
+  # Subcomponent array of type SatellitePowerMission.SolarArray
   __sub_array_overrides = __pop_subcomponent_overrides!(__overrides, "array")
-  push!(__systems, @named array = SpacePowerWorkshop.SolarArray(; area=array_area, efficiency=cell_efficiency, degradation_per_year=degradation_per_year, mission_years=mission_years, __overrides = __sub_array_overrides))
-  # Subcomponent thermal of type SpacePowerWorkshop.ArrayThermal
+  push!(__systems, @named array = SatellitePowerMission.SolarArray(; area=array_area, efficiency=cell_efficiency, degradation_per_year=degradation_per_year, mission_years=mission_years, __overrides = __sub_array_overrides))
+  # Subcomponent thermal of type SatellitePowerMission.ArrayThermal
   __sub_thermal_overrides = __pop_subcomponent_overrides!(__overrides, "thermal")
-  push!(__systems, @named thermal = SpacePowerWorkshop.ArrayThermal(; area=array_area, back_exposure=ifelse(pointing_mode > 2.5, 0.0, 1.0), __overrides = __sub_thermal_overrides))
-  # Subcomponent pcu of type SpacePowerWorkshop.PowerControlUnit
+  push!(__systems, @named thermal = SatellitePowerMission.ArrayThermal(; area=array_area, back_exposure=ifelse(pointing_mode > 2.5, 0.0, 1.0), __overrides = __sub_thermal_overrides))
+  # Subcomponent pcu of type SatellitePowerMission.PowerControlUnit
   __sub_pcu_overrides = __pop_subcomponent_overrides!(__overrides, "pcu")
-  push!(__systems, @named pcu = SpacePowerWorkshop.PowerControlUnit(; regulator_efficiency=regulator_efficiency, max_charge_power=max_charge_rate * battery_capacity, __overrides = __sub_pcu_overrides))
-  # Subcomponent battery of type SpacePowerWorkshop.Battery
+  push!(__systems, @named pcu = SatellitePowerMission.PowerControlUnit(; regulator_efficiency=regulator_efficiency, max_charge_power=max_charge_rate * battery_capacity, __overrides = __sub_pcu_overrides))
+  # Subcomponent battery of type SatellitePowerMission.Battery
   __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = SpacePowerWorkshop.Battery(; capacity=battery_capacity, fade_per_year=battery_fade_per_year, mission_years=mission_years, initial_soc=initial_soc, __overrides = __sub_battery_overrides))
-  # Subcomponent loads of type SpacePowerWorkshop.PowerLoads
+  push!(__systems, @named battery = SatellitePowerMission.Battery(; capacity=battery_capacity, fade_per_year=battery_fade_per_year, mission_years=mission_years, initial_soc=initial_soc, __overrides = __sub_battery_overrides))
+  # Subcomponent loads of type SatellitePowerMission.PowerLoads
   __sub_loads_overrides = __pop_subcomponent_overrides!(__overrides, "loads")
-  push!(__systems, @named loads = SpacePowerWorkshop.PowerLoads(; bus_power=bus_power, heater_power=heater_power, payload_power=payload_power, payload_duty=payload_duty, shed_soc=shed_soc, __overrides = __sub_loads_overrides))
+  push!(__systems, @named loads = SatellitePowerMission.PowerLoads(; bus_power=bus_power, heater_power=heater_power, payload_power=payload_power, payload_duty=payload_duty, shed_soc=shed_soc, __overrides = __sub_loads_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

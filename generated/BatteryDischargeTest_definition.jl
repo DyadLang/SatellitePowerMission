@@ -56,15 +56,15 @@ to 1 − 26.32/160 = 0.83553.
   __constants = Any[]
 
   ### Components
-  # Subcomponent battery of type SpacePowerWorkshop.Battery
+  # Subcomponent battery of type SatellitePowerMission.Battery
   __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = SpacePowerWorkshop.Battery(; __overrides = __sub_battery_overrides))
-  # Subcomponent pcu of type SpacePowerWorkshop.PowerControlUnit
+  push!(__systems, @named battery = SatellitePowerMission.Battery(; __overrides = __sub_battery_overrides))
+  # Subcomponent pcu of type SatellitePowerMission.PowerControlUnit
   __sub_pcu_overrides = __pop_subcomponent_overrides!(__overrides, "pcu")
-  push!(__systems, @named pcu = SpacePowerWorkshop.PowerControlUnit(; __overrides = __sub_pcu_overrides))
-  # Subcomponent hosted of type SpacePowerWorkshop.HostedPayload
+  push!(__systems, @named pcu = SatellitePowerMission.PowerControlUnit(; __overrides = __sub_pcu_overrides))
+  # Subcomponent hosted of type SatellitePowerMission.HostedPayload
   __sub_hosted_overrides = __pop_subcomponent_overrides!(__overrides, "hosted")
-  push!(__systems, @named hosted = SpacePowerWorkshop.HostedPayload(; power=Float64(25), __overrides = __sub_hosted_overrides))
+  push!(__systems, @named hosted = SatellitePowerMission.HostedPayload(; power=Float64(25), __overrides = __sub_hosted_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

@@ -5,7 +5,7 @@
 
 
 using DyadInterface
-using SpacePowerWorkshop: AbstractMissionExplorerAnalysisSpec, MissionExplorerAnalysisSpec
+using SatellitePowerMission: AbstractMissionExplorerAnalysisSpec, MissionExplorerAnalysisSpec
 @component function MissionExplorer__System(; name = nothing, var"port"=8322, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
@@ -56,9 +56,9 @@ using SpacePowerWorkshop: AbstractMissionExplorerAnalysisSpec, MissionExplorerAn
   __constants = Any[]
 
   ### Components
-  # Subcomponent model of type SpacePowerWorkshop.SatelliteWithHostedPayload
+  # Subcomponent model of type SatellitePowerMission.SatelliteWithHostedPayload
   __sub_model_overrides = __pop_subcomponent_overrides!(__overrides, "model")
-  push!(__systems, @named model = SpacePowerWorkshop.SatelliteWithHostedPayload(; hosted_power=Float64(0.0), mission_years=Float64(5.0), __overrides = __sub_model_overrides))
+  push!(__systems, @named model = SatellitePowerMission.SatelliteWithHostedPayload(; hosted_power=Float64(0.0), mission_years=Float64(5.0), __overrides = __sub_model_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -86,7 +86,7 @@ export MissionExplorer__System
   # 
   # One new block and one new wire. Everything else is inherited from
   # `SatellitePowerSystem`.
-  var"model"::Union{Nothing, System} = SpacePowerWorkshop.SatelliteWithHostedPayload(; name=:SatelliteWithHostedPayload)
+  var"model"::Union{Nothing, System} = SatellitePowerMission.SatelliteWithHostedPayload(; name=:SatelliteWithHostedPayload)
   __system::System = MissionExplorer__System(; name, var"port"=var"port")
 end
 

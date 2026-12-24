@@ -6,7 +6,7 @@
 using CairoMakie
 include(joinpath(@__DIR__, "explorer.jl"))
 using .MissionTradeExplorer
-using SpacePowerWorkshop
+using SatellitePowerMission
 
 CairoMakie.activate!()
 folder = isempty(ARGS) ? joinpath(@__DIR__, "..", "..", "assets") : ARGS[1]

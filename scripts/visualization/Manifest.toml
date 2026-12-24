@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "5a95c4dd9e6f4007d6e593bea0ce3ce6666e5b1f"
+project_hash = "fe897e5a80d9b26cf6b6cb8e846f56fb00040414"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -3026,6 +3026,12 @@ version = "0.5.0"
     Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
     OrdinaryDiffEqAdamsBashforthMoulton = "89bda076-bce5-4f1c-845f-551c83cdda9a"
 
+[[deps.SatellitePowerMission]]
+deps = ["BlockComponents", "CairoMakie", "DataInterpolations", "Dates", "DifferentialEquations", "DyadData", "DyadEcosystemDependencies", "DyadInterface", "ElectricalComponents", "ForwardDiff", "LinearAlgebra", "Markdown", "ModelingToolkit", "ModelingToolkitStandardLibrary", "Moshi", "OrdinaryDiffEqDefault", "OrdinaryDiffEqTsit5", "PrecompileTools", "RuntimeGeneratedFunctions", "SatelliteAnalysis", "SatelliteToolbox", "SciMLBase", "Sockets", "SymbolicUtils", "Symbolics", "ThermalComponents"]
+path = "../.."
+uuid = "c8ea9b07-a0c6-43cc-86df-f2aab8080bb6"
+version = "0.1.0"
+
 [[deps.SatelliteToolbox]]
 deps = ["Dates", "Reexport", "SatelliteToolboxAtmosphericModels", "SatelliteToolboxBase", "SatelliteToolboxCelestialBodies", "SatelliteToolboxGeomagneticField", "SatelliteToolboxGravityModels", "SatelliteToolboxLegendre", "SatelliteToolboxOrbitDataMessages", "SatelliteToolboxPropagators", "SatelliteToolboxSgp4", "SatelliteToolboxTle", "SatelliteToolboxTransformations"]
 git-tree-sha1 = "4580cba31783c19bee038dc8fa6d50fe18a6e97f"
@@ -3328,12 +3334,6 @@ git-tree-sha1 = "34f3f4471ec725019e6150989cc11cf603d55200"
 registries = "General"
 uuid = "5a540a4e-639f-452a-b107-23ea09ed4d36"
 version = "2.4.1"
-
-[[deps.SpacePowerWorkshop]]
-deps = ["BlockComponents", "CairoMakie", "DataInterpolations", "DifferentialEquations", "DyadData", "DyadEcosystemDependencies", "DyadInterface", "ElectricalComponents", "LinearAlgebra", "Markdown", "ModelingToolkit", "ModelingToolkitStandardLibrary", "Moshi", "OrdinaryDiffEqDefault", "PrecompileTools", "RuntimeGeneratedFunctions", "SatelliteAnalysis", "SatelliteToolbox", "SciMLBase"]
-path = "../.."
-uuid = "8c5872ae-171c-4c52-b73c-5e25d4616bb7"
-version = "0.1.0"
 
 [[deps.SparseArrays]]
 deps = ["Libdl", "LinearAlgebra", "Random", "Serialization", "SuiteSparse_jll"]

@@ -1,7 +1,7 @@
 # As presented on 7/9/25
 # This version uses a combination of models implmented in Dyad and also directly in MTK
 
-using SpacePowerWorkshop
+using SatellitePowerMission
 using SatelliteToolbox
 using SatelliteAnalysis
 using LinearAlgebra

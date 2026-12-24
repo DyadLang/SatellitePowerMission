@@ -13,7 +13,7 @@ relations
     connect(temp.T, cell.T_reading) {^spn6}
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SpacePowerWorkshop/SolarPanel.svg"},
+    "icons": {"default": "dyad://SatellitePowerMission/SolarPanel.svg"},
     "labels": []
   },
   "_links": {

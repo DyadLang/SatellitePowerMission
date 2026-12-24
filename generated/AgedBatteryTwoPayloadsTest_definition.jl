@@ -56,18 +56,18 @@ taken = 40/0.95 = 42.11 Wh; final state of charge = 1 − 42.11/127.76 = 0.67044
   __constants = Any[]
 
   ### Components
-  # Subcomponent battery of type SpacePowerWorkshop.Battery
+  # Subcomponent battery of type SatellitePowerMission.Battery
   __sub_battery_overrides = __pop_subcomponent_overrides!(__overrides, "battery")
-  push!(__systems, @named battery = SpacePowerWorkshop.Battery(; mission_years=Float64(5), __overrides = __sub_battery_overrides))
-  # Subcomponent pcu of type SpacePowerWorkshop.PowerControlUnit
+  push!(__systems, @named battery = SatellitePowerMission.Battery(; mission_years=Float64(5), __overrides = __sub_battery_overrides))
+  # Subcomponent pcu of type SatellitePowerMission.PowerControlUnit
   __sub_pcu_overrides = __pop_subcomponent_overrides!(__overrides, "pcu")
-  push!(__systems, @named pcu = SpacePowerWorkshop.PowerControlUnit(; __overrides = __sub_pcu_overrides))
-  # Subcomponent first of type SpacePowerWorkshop.HostedPayload
+  push!(__systems, @named pcu = SatellitePowerMission.PowerControlUnit(; __overrides = __sub_pcu_overrides))
+  # Subcomponent first of type SatellitePowerMission.HostedPayload
   __sub_first_overrides = __pop_subcomponent_overrides!(__overrides, "first")
-  push!(__systems, @named first = SpacePowerWorkshop.HostedPayload(; power=Float64(25), __overrides = __sub_first_overrides))
-  # Subcomponent second of type SpacePowerWorkshop.HostedPayload
+  push!(__systems, @named first = SatellitePowerMission.HostedPayload(; power=Float64(25), __overrides = __sub_first_overrides))
+  # Subcomponent second of type SatellitePowerMission.HostedPayload
   __sub_second_overrides = __pop_subcomponent_overrides!(__overrides, "second")
-  push!(__systems, @named second = SpacePowerWorkshop.HostedPayload(; power=Float64(15), __overrides = __sub_second_overrides))
+  push!(__systems, @named second = SatellitePowerMission.HostedPayload(; power=Float64(15), __overrides = __sub_second_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
