@@ -9,8 +9,8 @@
 
 How the solar array is pointed, and the resulting cosine of the Sun incidence angle.
 
-`mode` selects the attitude and array configuration (a numeric parameter so it can
-be traded without recompiling):
+`mode` selects the attitude and array configuration. It is a number, not an enum,
+because `remake` can only change numeric parameters without recompiling the model:
 
 1. Two-axis Sun tracking: the array always faces the Sun.
 2. Single-axis tracking about the orbit normal (the usual deployable wing with a

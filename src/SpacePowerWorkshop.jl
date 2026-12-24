@@ -4,12 +4,16 @@ module SpacePowerWorkshop
 # workshop's TempSensor component; must be defined before the generated definitions.
 include("analysis/orbit_analysis.jl")
 
+# The type of the mission explorer analysis; the generated code refers to it.
+include("explorer/spec.jl")
+
 # Dyad components (including dyad/module.jl, with the SatelliteToolbox-backed
 # OrbitEnvironment implementation).
 include("../generated/module.jl")
 
 # Mission-level analysis on top of the Dyad SatellitePowerSystem model.
 using Dates: Date, DateTime, datetime2julian
+using Base.ScopedValues: ScopedValue, with
 using LinearAlgebra: norm
 using DyadInterface: simplify_model
 using OrdinaryDiffEqTsit5: Tsit5
@@ -20,6 +24,7 @@ include("mission/design.jl")
 include("mission/simulate.jl")
 include("mission/geometry.jl")
 include("mission/evaluate.jl")
+include("explorer/explorer.jl")
 
 export MissionDesign, PowerRequirements, MassModel, reference_mission, update,
     POINTING_MODES, POINTING_LABELS, power_system_mass, julian_date, mission_period,

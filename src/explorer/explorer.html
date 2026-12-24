@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission explorer</title>
+<style>
+:root { color-scheme: light; --bg:#fff; --ink:#191919; --ink2:#5c5c5c; --line:#e4e4e4; --shade:#f0f0f0;
+  --blue:#257de0; --orange:#f47230; --aqua:#00b894; --good:#0a7a1f; --bad:#c62f30; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#191919; --ink:#efefef; --ink2:#a8a8a8;
+  --line:#383838; --shade:#262626; --blue:#338ced; --orange:#e76624; --aqua:#00a888; --good:#3cc651; --bad:#ff7b7b; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:16px 20px; background:var(--bg); color:var(--ink); font:14px/1.4 system-ui, sans-serif; }
+main { max-width:1000px; margin:auto; }
+header { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 20px; }
+h1 { font-size:26px; margin:0; } h1.good { color:var(--good); } h1.bad { color:var(--bad); }
+h2 { font-size:13px; margin:16px 0 2px; }
+#mass, .note { color:var(--ink2); }
+.top { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px 36px; margin-top:14px; }
+.control { display:grid; grid-template-columns:128px 1fr 66px; gap:10px; align-items:center; min-height:28px; }
+.control output { text-align:right; font-variant-numeric:tabular-nums; }
+.control input { width:100%; accent-color:var(--blue); } .control select { grid-column:2 / 4; }
+select, button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:3px 8px; }
+button { cursor:pointer; margin-top:8px; }
+table { border-collapse:collapse; width:100%; align-self:start; } td { padding:4px 6px 4px 0; border-bottom:1px solid var(--line); }
+td.num { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; } td.lim { color:var(--ink2); white-space:nowrap; }
+.pass { color:var(--good); } .fail { color:var(--bad); } tr.failed td { font-weight:600; }
+.legend { display:flex; flex-wrap:wrap; gap:2px 16px; color:var(--ink2); font-size:12px; }
+.legend i { display:inline-block; width:16px; border-top:2px solid; margin-right:5px; vertical-align:middle; }
+.legend .block { height:10px; border:0; background:var(--shade); }
+svg { display:block; width:100%; height:180px; } svg text { fill:var(--ink2); font-size:11px; }
+.charts { position:relative; } .busy .charts, .busy table { opacity:.55; }
+#tip { position:absolute; top:0; pointer-events:none; background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:5px 9px; font-size:12px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="verdict" aria-live="polite">Checking…</h1><span id="mass"></span></header>
+  <div class="top">
+    <div id="controls"></div>
+    <table><caption hidden>Requirements in the worst season</caption><tbody id="checks"></tbody></table>
+  </div>
+  <div class="charts" id="charts">
+    <h2>Battery charge (%)</h2>
+    <div class="legend"><span><i style="color:var(--aqua)"></i>This design</span><span><i style="color:var(--ink2)"></i>Starting design</span>
+      <span><i style="color:var(--bad);border-top-style:dashed"></i>Lowest charge allowed</span><span><i class="block"></i>Eclipse</span></div>
+    <svg id="charge" role="img" aria-label="Battery charge over three orbits"></svg>
+    <h2>Power (W)</h2>
+    <div class="legend"><span><i style="color:var(--blue)"></i>Solar array</span><span><i style="color:var(--orange)"></i>Loads (average)</span></div>
+    <svg id="power" role="img" aria-label="Array and load power over three orbits"></svg>
+    <div id="tip" hidden></div>
+  </div>
+  <p class="note" id="note"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id), css = v => `var(--${v})`;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const svg = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const L = 38, R = 8, T = 8, B = 24, H = 180;
+let setup, start, now, inputs = {}, running = false, again = false;
+
+function show(s, v) {
+  if (s.field === 'ltdn_hours') { const m = Math.round(v * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  return (s.step < 0.1 ? (+v).toFixed(2) : +(+v).toFixed(1)) + ' ' + s.unit;
+}
+function build() {
+  for (const s of setup.sliders) {
+    const out = el('output'), input = el('input', { type: 'range', min: s.min, max: s.max, step: s.step, value: s.value, id: s.field });
+    out.textContent = show(s, s.value);
+    input.oninput = () => { out.textContent = show(s, input.value); s.moved = true; check(); };
+    inputs[s.field] = { s, input, out };
+    $('controls').append(el('div', { className: 'control' }, el('label', { htmlFor: s.field, textContent: s.label }), input, out));
+  }
+  const type = el('select', { id: 'pointing', onchange: check });
+  for (const p of setup.pointings) type.append(el('option', { value: p.key, textContent: p.label }));
+  type.value = setup.pointing; inputs.pointing = { input: type };
+  $('controls').append(el('div', { className: 'control' }, el('label', { htmlFor: 'pointing', textContent: 'Array type' }), type),
+    el('button', { textContent: 'Back to starting design', onclick: reset }));
+}
+function reset() {
+  for (const s of setup.sliders) { inputs[s.field].input.value = s.value; inputs[s.field].out.textContent = show(s, s.value); s.moved = false; }
+  inputs.pointing.input.value = setup.pointing; check();
+}
+// Only values the user moved are sent, so the rest stay exactly as the Dyad model has them.
+const query = () => [...setup.sliders.filter(s => s.moved).map(s => s.field + '=' + inputs[s.field].input.value), 'pointing=' + inputs.pointing.input.value].join('&');
+
+// One request at a time: while it runs, further slider moves only ask for one more.
+async function check() {
+  if (running) { again = true; return; }
+  running = true; const slow = setTimeout(() => document.body.classList.add('busy'), 400);
+  try {
+    do {
+      again = false;
+      const r = await fetch('/check?' + query());
+      if (!r.ok) throw new Error(await r.text());
+      now = await r.json(); start ??= now; draw();
+    } while (again);
+  } catch (e) {
+    $('verdict').textContent = 'No result'; $('verdict').className = 'bad'; $('mass').textContent = '';
+    $('note').textContent = e instanceof TypeError ? 'The analysis has stopped. Run MissionExplorer again in Dyad Studio.' : 'The simulation failed: ' + e.message;
+  } finally { clearTimeout(slow); document.body.classList.remove('busy'); running = false; }
+}
+
+function draw() {
+  $('verdict').textContent = now.passed ? '✔ All requirements met' : '✘ Requirements not met';
+  $('verdict').className = now.passed ? 'good' : 'bad';
+  const more = now.mass - start.mass;
+  $('mass').textContent = `Array and battery system: ${now.mass.toFixed(2)} kg` + (Math.abs(more) > 0.005 ? ` (${more > 0 ? '+' : '−'}${Math.abs(more).toFixed(2)} kg)` : '');
+  $('checks').replaceChildren(...now.checks.map(c => el('tr', { className: c.passed ? '' : 'failed' },
+    el('td', { className: c.passed ? 'pass' : 'fail', textContent: c.passed ? '✔' : '✘', ariaLabel: c.passed ? 'met' : 'not met' }),
+    el('td', { textContent: c.name }), el('td', { className: 'num', textContent: c.value.toFixed(1) + ' ' + c.unit }),
+    el('td', { className: 'lim', textContent: (c.upper ? 'max ' : 'min ') + c.limit.toFixed(0) }))));
+  $('note').textContent = `Worst season for the battery (day ${now.day}), at the end of the mission. The first orbit is a warm-up from a full battery.`;
+  plot($('charge'), 0, 100, 25, [[start.minutes, start.charge, 'ink2', 1.2], [now.minutes, now.charge, 'aqua', 2]], now.lowest_charge);
+  const top = Math.ceil(Math.max(...now.array, ...now.load, 1) / 50) * 50;
+  plot($('power'), 0, top, top > 300 ? 200 : top > 150 ? 100 : 50, [[now.minutes, now.array, 'blue', 2], [now.minutes, now.load, 'orange', 2]]);
+}
+const xmax = () => now.minutes.at(-1);
+function plot(s, lo, hi, step, lines, limit) {
+  const W = s.clientWidth, x = t => L + t / xmax() * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  s.replaceChildren(); s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  for (let i = 0; i < now.minutes.length;) {
+    if (now.sunlit[i] >= 0.5) { i++; continue; }
+    let j = i; while (j + 1 < now.minutes.length && now.sunlit[j + 1] < 0.5) j++;
+    s.append(svg('rect', { x: x(now.minutes[i]), y: T, width: x(now.minutes[j]) - x(now.minutes[i]), height: H - T - B, fill: css('shade') })); i = j + 1;
+  }
+  for (let v = lo; v <= hi; v += step) s.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css('line') }), svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, v));
+  for (let t = 0; t <= xmax(); t += 60) s.append(svg('text', { x: x(t), y: H - 7, 'text-anchor': 'middle' }, t ? t + ' min' : 0));
+  if (limit != null) s.append(svg('line', { x1: L, x2: W - R, y1: y(limit), y2: y(limit), stroke: css('bad'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5 }));
+  for (const [t, v, color, w] of lines) s.append(svg('polyline', { points: t.filter((m, i) => m <= xmax() + 1e-6).map((m, i) => x(m).toFixed(1) + ',' + y(v[i]).toFixed(1)).join(' '),
+    fill: 'none', stroke: css(color), 'stroke-width': w, 'stroke-linejoin': 'round' }));
+  s.append(svg('line', { class: 'cross', y1: T, y2: H - B, stroke: css('ink2'), visibility: 'hidden' }));
+}
+$('charts').onpointermove = e => {
+  if (!now) return;
+  const box = $('charge').getBoundingClientRect(), t = (e.clientX - box.left - L) / (box.width - L - R) * xmax();
+  if (t < 0 || t > xmax()) return $('charts').onpointerleave();
+  let i = now.minutes.findIndex(m => m >= t); if (i < 0) i = now.minutes.length - 1;
+  const px = L + now.minutes[i] / xmax() * (box.width - L - R), tip = $('tip');
+  for (const c of document.querySelectorAll('.cross')) { c.setAttribute('x1', px); c.setAttribute('x2', px); c.setAttribute('visibility', 'visible'); }
+  tip.replaceChildren(el('strong', { textContent: now.charge[i].toFixed(0) + ' %' }), ' charge · ', el('strong', { textContent: now.array[i].toFixed(0) + ' W' }), ' array · ',
+    el('strong', { textContent: now.load[i].toFixed(0) + ' W' }), ` loads · ${now.minutes[i].toFixed(0)} min`);
+  tip.hidden = false; tip.style.left = Math.max(0, Math.min(px + 10, box.width - tip.offsetWidth)) + 'px';
+};
+$('charts').onpointerleave = () => { $('tip').hidden = true; for (const c of document.querySelectorAll('.cross')) c.setAttribute('visibility', 'hidden'); };
+new ResizeObserver(() => now && draw()).observe($('charts'));
+fetch('/setup').then(r => r.json()).then(s => { setup = s; build(); return check(); });
+</script>
+</body>
+</html>

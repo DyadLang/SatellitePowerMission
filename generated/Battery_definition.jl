@@ -5,33 +5,47 @@
 
 
 @doc Markdown.doc"""
-   Battery(; name, capacity, charge_efficiency, discharge_efficiency, initial_soc, __overrides)
+   Battery(; name, capacity, fade_per_year, mission_years, charge_efficiency, discharge_efficiency, initial_soc, remaining_capacity, __overrides)
 
-Battery as an energy store with a state of charge, separate charge and discharge
-efficiencies, and a capacity in watt-hours. `power` is the power at the battery
-terminals: positive while charging, negative while discharging.
+Battery as an energy store with a state of charge and separate charge and discharge
+efficiencies.
+
+Capacity fades with time in orbit: remaining capacity = capacity · (1 − fade)^years.
+The default leaves about 80 % after 5 years, the usual end-of-life definition for
+Li-ion cells. It is an assumption, not data for a specific cell.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `capacity`         | Usable capacity [Wh]                         | --  |   160.0 |
+| `capacity`         | Usable capacity at beginning of life [Wh]                         | --  |   160.0 |
+| `fade_per_year`         | Capacity lost per year in orbit                         | --  |   0.044 |
+| `mission_years`         | Years in orbit (0 = beginning of life)                         | --  |   0.0 |
 | `charge_efficiency`         | Charge efficiency                         | --  |   0.95 |
 | `discharge_efficiency`         | Discharge efficiency                         | --  |   0.95 |
 | `initial_soc`         | Initial state of charge                         | --  |   1.0 |
+| `remaining_capacity`         | Usable capacity at this age [Wh]                         | --  |   capacity * ...ssion_years |
 
 ## Connectors
 
- * `power` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `soc` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
+ * `terminal` - Connection point on the spacecraft power bus.
+
+Anything that uses or stores power joins the bus with one wire. The flows at a
+junction add up to zero, so the power control unit always sees the total load, no
+matter how many loads are connected.
+
+At mission level the bus trades watts, not volts and amps. The battery state of charge
+is the potential: like the voltage of a battery bus, every unit on the bus sees it.
+The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@ref))
 
 ## Variables
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `energy`         | Stored energy [J]                         | --  |
+| `energy`         | Stored energy [J]                         | J  |
+| `soc`         | State of charge (0–1)                         | --  |
 """
-@component function Battery(; name = nothing, var"capacity"=Float64(160.0), var"charge_efficiency"=0.95, var"discharge_efficiency"=0.95, var"initial_soc"=Float64(1.0), __overrides = Dict{String, Any}())
+@component function Battery(; name = nothing, var"capacity"=Float64(160.0), var"fade_per_year"=0.044, var"mission_years"=Float64(0.0), var"charge_efficiency"=0.95, var"discharge_efficiency"=0.95, var"initial_soc"=Float64(1.0), var"remaining_capacity"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -51,9 +65,15 @@ terminals: positive while charging, negative while discharging.
 
   ### Keyword argument overrides
   haskey(__overrides, "capacity") && (capacity = pop!(__overrides, "capacity"))
+  haskey(__overrides, "fade_per_year") && (fade_per_year = pop!(__overrides, "fade_per_year"))
+  haskey(__overrides, "mission_years") && (mission_years = pop!(__overrides, "mission_years"))
   haskey(__overrides, "charge_efficiency") && (charge_efficiency = pop!(__overrides, "charge_efficiency"))
   haskey(__overrides, "discharge_efficiency") && (discharge_efficiency = pop!(__overrides, "discharge_efficiency"))
   haskey(__overrides, "initial_soc") && (initial_soc = pop!(__overrides, "initial_soc"))
+  haskey(__overrides, "remaining_capacity") && (remaining_capacity = pop!(__overrides, "remaining_capacity"))
+
+  ### Deferred keyword defaults (defaults referencing other keyword arguments)
+  isnothing(remaining_capacity) && (remaining_capacity = capacity * (1 - fade_per_year) ^ mission_years)
 
   ### Structural Parameters (functions)
 
@@ -69,8 +89,14 @@ terminals: positive while charging, negative while discharging.
 
   ### Symbolic Parameters
   __local__capacity = capacity
-  append!(__params, @parameters (capacity::Real), [description = "Usable capacity [Wh]"])
+  append!(__params, @parameters (capacity::Real), [description = "Usable capacity at beginning of life [Wh]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, capacity, __local__capacity)
+  __local__fade_per_year = fade_per_year
+  append!(__params, @parameters (fade_per_year::Real), [description = "Capacity lost per year in orbit"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, fade_per_year, __local__fade_per_year)
+  __local__mission_years = mission_years
+  append!(__params, @parameters (mission_years::Real), [description = "Years in orbit (0 = beginning of life)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, mission_years, __local__mission_years)
   __local__charge_efficiency = charge_efficiency
   append!(__params, @parameters (charge_efficiency::Real), [description = "Charge efficiency"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, charge_efficiency, __local__charge_efficiency)
@@ -80,41 +106,49 @@ terminals: positive while charging, negative while discharging.
   __local__initial_soc = initial_soc
   append!(__params, @parameters (initial_soc::Real), [description = "Initial state of charge"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, initial_soc, __local__initial_soc)
+  __local__remaining_capacity = remaining_capacity
+  append!(__params, @parameters (remaining_capacity::Real), [description = "Usable capacity at this age [Wh]"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, remaining_capacity, __local__remaining_capacity)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (power(t)::Real), [input = true])
-  append!(__vars, @variables (soc(t)::Real), [output = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (energy(t)::Real), [description = "Stored energy [J]"])
+  append!(__vars, @variables (soc(t)::Real), [description = "State of charge (0–1)"])
 
   ### Variables (assignments)
   __ovr_energy = pop!(__overrides, "energy", nothing); isnothing(__ovr_energy) || push!(__eqs, energy ~ __ovr_energy)
   __ovr_energy__initial = pop!(__overrides, "energy.initial", nothing); isnothing(__ovr_energy__initial) || (__initial_conditions[energy] = __ovr_energy__initial)
   __ovr_energy__guess = pop!(__overrides, "energy.guess", nothing)
+  __ovr_soc = pop!(__overrides, "soc", nothing); isnothing(__ovr_soc) || push!(__eqs, soc ~ __ovr_soc)
+  __ovr_soc__initial = pop!(__overrides, "soc.initial", nothing); isnothing(__ovr_soc__initial) || (__initial_conditions[soc] = __ovr_soc__initial)
+  __ovr_soc__guess = pop!(__overrides, "soc.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named terminal = SpacePowerWorkshop.PowerBus())
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
   isnothing(__ovr_energy__guess) || (__guesses[energy] = __ovr_energy__guess)
+  isnothing(__ovr_soc__guess) || (__guesses[soc] = __ovr_soc__guess)
 
   ### Initialization Equations
-  push!(__initialization_eqs, energy ~ initial_soc * capacity * 3600)
+  push!(__initialization_eqs, energy ~ initial_soc * remaining_capacity * 3600)
 
   ### Assertions
   __assertions = []
 
   ### Equations
-  push!(__eqs, ModelingToolkit.D_nounits(energy) ~ ifelse(power > 0, charge_efficiency * power, power / discharge_efficiency))
-  push!(__eqs, soc ~ energy / (capacity * 3600))
+  push!(__eqs, ModelingToolkit.D_nounits(energy) ~ ifelse(terminal.power > 0, charge_efficiency * terminal.power, terminal.power / discharge_efficiency))
+  push!(__eqs, soc ~ energy / (remaining_capacity * 3600))
+  push!(__eqs, terminal.soc ~ soc)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

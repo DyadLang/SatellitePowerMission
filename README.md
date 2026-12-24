@@ -2,7 +2,7 @@
 
 A Julia package for designing a satellite's solar power subsystem, combining orbital mechanics from [SatelliteToolbox.jl](https://github.com/JuliaSpace/SatelliteToolbox.jl), thermal modeling, and electrical component simulation using the [Dyad](https://help.juliahub.com/dyad/dev) modeling language.
 
-Originally presented in the [Power Subsystem Design for Small Satellites in Julia](https://juliahub.com/company/resources/power-subsystem-design-for-small-satellites-webinar) webinar by [JuliaHub](https://juliahub.com), it now also carries a **mission-level trade study**: from orbit, array, battery and load choices to requirement margins, sizing and constellation-level mass.
+Originally presented in the [Power Subsystem Design for Small Satellites in Julia](https://juliahub.com/company/resources/power-subsystem-design-for-small-satellites-webinar) webinar by [JuliaHub](https://juliahub.com), it now also answers a **mission-level question**: does this satellite meet its power requirements in its worst orbits, and what changes if a customer adds a payload?
 
 ![Mission Trade Explorer](assets/mission_trade_explorer.png)
 
@@ -28,25 +28,14 @@ You will need to set up the [Dyad](https://help.juliahub.com/dyad/dev/) product 
 
 Dyad Studio installs a `dyad-3.6.0` juliaup channel; run Julia from it with `julia +dyad-3.6.0` (the commands below assume it).
 
-This package is available through the [Dyad Community Registry](https://github.com/DyadLang/DyadCommunityRegistry).
-Simply run this code in a Julia REPL:
-```julia
-using Pkg
-Pkg.Registry.add("https://github.com/DyadLang/DyadCommunityRegistry")
-```
-
-Then, you can install this package by running:
-```julia
-using Pkg
-Pkg.add("SpacePowerWorkshop")
-```
-
-Alternatively, clone the repository and instantiate it:
+Clone the repository and instantiate it:
 ```bash
 git clone https://github.com/JuliaComputing/SpacePowerWorkshop.jl.git
 cd SpacePowerWorkshop.jl
 julia +dyad-3.6.0 --project -e 'using Pkg; Pkg.instantiate()'
 ```
+
+The Dyad Community Registry has an older version (0.1.0) with only the workshop components. It does not have the mission model, so do not install the package from there.
 
 After changing any `.dyad` file, regenerate `generated/` with the Dyad compiler (`dyad compile .`, or Dyad Studio does it on save). Never edit `generated/` by hand.
 
@@ -61,12 +50,12 @@ A generic small Earth-observation satellite, in the style of SMAD / *Space Missi
 | Orbit | 550 km sun-synchronous, 10:30 local time of the descending node |
 | Mission | 5 years from 1 January 2026 |
 | Solar array | single-axis tracking deployable wing, 0.6 m², 29.5 % triple-junction GaAs |
-| Battery | 160 Wh Li-ion |
+| Battery | 160 Wh Li-ion when new, about 80 % of that after 5 years |
 | Loads | 45 W bus, 10 W eclipse heaters, 90 W imager at 35 % duty in sunlight |
 
 ### Requirements
 
-Checked at the worst-case seasons of the year (longest eclipse, extreme beta angles, aphelion); power at end of life, temperatures at beginning and end of life:
+Checked at the worst-case seasons of the year (longest eclipse, extreme beta angles, aphelion); power at end of life (aged array and aged battery), temperatures at beginning and end of life:
 
 | Requirement | Default |
 |---|---|
@@ -82,13 +71,44 @@ Checked at the worst-case seasons of the year (longest eclipse, extreme beta ang
 - `MissionOrbit`: orbit parameters a mission engineer sets (altitude, sun-synchronous or not, local time of the node, inclination, mission start). Inclination and node are derived through SatelliteToolbox functions in parameter bindings.
 - `OrbitEnvironment`: an **external component**, declared in Dyad and implemented in Julia (`dyad/orbit_environment.jl`). It propagates the orbit with SatelliteToolbox's J2 propagator and outputs the Sun direction in the orbital frame, a conical (penumbra) shadow function, the beta angle, solar flux, and altitude.
 - `ArrayPointing`: incidence for two-axis tracking, single-axis tracking, or body-mounted arrays on the zenith, ram or orbit-normal faces.
-- `SolarArray`: efficiency model with temperature coefficient, inherent degradation and life degradation.
-- `ArrayThermal`: array temperature from absorbed sunlight, Earth infrared, albedo and radiation from both faces.
-- `Battery`, `PowerControlUnit` (regulator efficiency, charge limit and taper, shunt) and `PowerLoads` (bus, heaters, payload duty, load shedding).
+- `SolarArray`: efficiency model with temperature coefficient, inherent losses and life degradation.
+- `ArrayThermal`: panel temperature, built from `ThermalComponents` parts (heat capacitor, radiation from each face, deep space, Earth heat). It joins the array through one **heat port**. Body-mounted panels have an insulated back face.
+- `Battery`, `PowerControlUnit` (regulator efficiency, charge limit and taper, shunt) and `PowerLoads` (bus, heaters, payload, load shedding).
+- `HostedPayload`: a customer's payload.
 
-Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in milliseconds.
+The battery, the power control unit and every load join a **power bus** (`PowerBus` connector). The flows on the bus add up by themselves, so a new load needs one block and one wire. `SatelliteWithHostedPayload` shows the result. Download [docs/mission-deck.html](docs/mission-deck.html) and open it in a browser for the slides.
 
-Two analyses come with the Dyad model: `ReferenceMissionTransient` (beginning of life) and `ReferenceMissionEndOfLife`.
+Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in a fraction of a second.
+
+### Explore a design in Dyad Studio
+
+Run the `MissionExplorer` analysis. It opens a tab with sliders for the hosted payload, battery, solar array, orbit and mission life. The requirements and plots update when you move a slider. The first run compiles the model, which can take a few minutes.
+
+The sliders start at the values in the Dyad model. When you change `SatellitePowerSystem`, for example by adding a block, run the analysis again to see the effect. Outside Dyad Studio, `MissionExplorer()` prints an address to open in a browser.
+
+Three more analyses come with the Dyad model: `ReferenceMissionTransient` (beginning of life), `ReferenceMissionEndOfLife` (5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with a 25 W hosted payload).
+
+### Can this satellite carry a customer's payload?
+
+A 25 W payload that runs day and night, at end of life and in the worst season:
+
+| Change | Battery discharge (limit 30 %) | Recharged each orbit | Result |
+|---|---|---|---|
+| None | 43.5 % | no | fails |
+| Battery 160 → 300 Wh | 23.2 % | no | fails |
+| Array 0.6 → 0.8 m² | 38.4 % | yes | fails |
+| Battery 230 Wh and array 0.7 m² | 26.7 % | yes | **works**, +0.9 kg |
+
+### What the model leaves out
+
+- **No flight or test data.** The checks are hand calculations and SatelliteAnalysis eclipse times.
+- **Assumed ageing:** 2.75 % per year for the array and 4.4 % per year for the battery. Use your own cell data.
+- **Assumed masses.** The 2 kg array drive can decide which array type is lightest.
+- **Average payload power.** The model uses 90 W × 35 % duty, not the 90 W pulses.
+- **Body-mounted panels:** Earth heat on the front face is not included. The model also assumes that the array always delivers its maximum power, which makes a panel cooler than one with a full battery and unused power.
+- **Room for the panel.** The model does not check that a large body-mounted panel (above 1 m² for some planes) fits on a small satellite.
+- **Watts, not volts.** The mission model has no bus voltage. The workshop's `SolarPanel` model has electrical pins.
+- "Payload energy delivered" cannot fail before the battery limit does, with the default settings.
 
 ### From Julia
 
@@ -98,7 +118,8 @@ using SpacePowerWorkshop
 d = reference_mission()
 ev = evaluate_design(d)                        # requirement scorecard at worst cases
 size_array(d)                                  # smallest array that closes, m²
-size_battery(d)                                # smallest battery that closes, Wh
+size_battery(d)                                # smallest battery that closes, Wh (when new)
+evaluate_design(update(d; hosted_power = 25))  # with a customer's payload on board
 update(d; pointing = :body_orbit_normal) |> size_array
 
 ts = trade_study(d; x = :array_area => 0.3:0.1:1.2,
@@ -106,26 +127,25 @@ ts = trade_study(d; x = :array_area => 0.3:0.1:1.2,
 map(feasible, ts.evaluations)
 
 cs = constellation_study(update(d; planes = 3, sats_per_plane = 4))
-cs.required_area, cs.fleet_power_mass_common, cs.fleet_power_mass_tailored
+cs.common, cs.tailored                         # best single design, and best design per plane
+cs.fleet_power_mass_common, cs.fleet_power_mass_tailored
 ```
 
-The first evaluation compiles the model (about a minute); after that a full evaluation (six cases) takes about 0.1 s.
+The first evaluation compiles the model. This takes from one to a few minutes, depending on the computer. After that, a full evaluation (six cases) takes well under a second.
 
-### Mission Trade Explorer
+### Mission Trade Explorer (browser app)
 
 ```bash
 julia +dyad-3.6.0 --project=apps/MissionTradeExplorer -e 'using Pkg; Pkg.instantiate()'
 julia +dyad-3.6.0 --project=apps/MissionTradeExplorer apps/MissionTradeExplorer/app.jl
 ```
 
-then open http://localhost:8080. Set the orbit, array pointing and size, battery, loads and constellation on the left, then:
+then open http://localhost:8080. The server compiles the model before it starts, so start it well before a demo.
 
-- **Evaluate design**: requirement scorecard, worst-case orbit timelines, the season scan and the orbit view
-- **Size array**: the smallest array that closes, by bisection
-- **Trade study**: array area × battery capacity grid, with the feasibility boundary and the lightest feasible design; click a cell to load it
-- **Constellation**: the array each plane needs, and fleet power-subsystem mass for one common design versus arrays tailored per plane
+- **Main page:** set the orbit, array, battery and loads, then press **Check design** for the requirements and the worst orbits, or **Size array** for the smallest array that works.
+- **Backup studies** (http://localhost:8080/studies): the season scan, a 7 × 7 array × battery grid, and the constellation study. The constellation study compares array types, because one array type is not the best choice in every plane.
 
-`apps/MissionTradeExplorer/render.jl` saves a static snapshot with CairoMakie.
+`apps/MissionTradeExplorer/render.jl` saves static snapshots with CairoMakie.
 
 ## Workshop components
 

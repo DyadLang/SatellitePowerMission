@@ -5,42 +5,43 @@
 
 
 @doc Markdown.doc"""
-   ArrayThermal(; name, area, heat_capacity_per_area, emissivity_front, emissivity_back, earth_ir_flux, earth_albedo_flux, initial_temperature, sigma, __overrides)
+   ArrayThermal(; name, area, heat_capacity_per_area, emissivity_front, emissivity_back, back_exposure, earth_ir_flux, earth_albedo_flux, initial_temperature, __overrides)
 
-Lumped thermal model of the solar array: one temperature node with the panel's heat
-capacity, absorbing sunlight on the front face and Earth infrared and albedo on the
-back, radiating to space from both faces. Electrical power taken out of the array is
-energy that is not turned into heat.
+Lumped thermal model of the solar array panel, built from ThermalComponents parts.
 
-C · A · dT/dt = Q_sun + q_earth · A − P_electrical − σ (ε_front + ε_back) A T⁴
+The panel stores heat, radiates to deep space from its front and back faces, and
+receives Earth infrared and albedo on its back face:
+
+C · A · dT/dt = Q_heat + q_earth · A · x − σ (ε_front + x · ε_back) A T⁴
+
+`back_exposure` x is 1 for a deployed wing and 0 for a panel mounted on the spacecraft
+body, whose back face is insulated. A body-mounted panel therefore runs much hotter.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `area`         | Array area [m²]                         | --  |   0.6 |
+| `area`         | Array area [m²]                         | m2  |   0.6 |
 | `heat_capacity_per_area`         | Heat capacity per unit area [J/(m²·K)]                         | --  |   2000.0 |
 | `emissivity_front`         | Front-face infrared emissivity                         | --  |   0.85 |
 | `emissivity_back`         | Back-face infrared emissivity                         | --  |   0.85 |
+| `back_exposure`         | Back face exposed to space (1, deployed wing) or insulated (0, body-mounted)                         | --  |   1.0 |
 | `earth_ir_flux`         | Earth infrared flux absorbed by the back face [W/m²]                         | --  |   60.0 |
 | `earth_albedo_flux`         | Earth albedo flux absorbed by the back face in sunlight [W/m²]                         | --  |   40.0 |
-| `initial_temperature`         | Initial temperature [K]                         | --  |   290.0 |
-| `sigma`         | Stefan–Boltzmann constant [W/(m²·K⁴)]                         | --  |   5.670374419e-8 |
+| `initial_temperature`         | Initial temperature [K]                         | K  |   290.0 |
 
 ## Connectors
 
- * `absorbed` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `electrical` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `heat` - This connector represents a thermal port with temperature and heat flow as the potential and flow variables, respectively. ([`HeatPort`](@ref))
  * `sunlit` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `temperature` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 
 ## Variables
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `T`         |                          | --  |
+| `temperature`         | Panel temperature [K]                         | K  |
 """
-@component function ArrayThermal(; name = nothing, var"area"=0.6, var"heat_capacity_per_area"=Float64(2000.0), var"emissivity_front"=0.85, var"emissivity_back"=0.85, var"earth_ir_flux"=Float64(60.0), var"earth_albedo_flux"=Float64(40.0), var"initial_temperature"=Float64(290.0), var"sigma"=5.670374419e-8, __overrides = Dict{String, Any}())
+@component function ArrayThermal(; name = nothing, var"area"=0.6, var"heat_capacity_per_area"=Float64(2000.0), var"emissivity_front"=0.85, var"emissivity_back"=0.85, var"back_exposure"=Float64(1.0), var"earth_ir_flux"=Float64(60.0), var"earth_albedo_flux"=Float64(40.0), var"initial_temperature"=Float64(290.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -63,10 +64,10 @@ C · A · dT/dt = Q_sun + q_earth · A − P_electrical − σ (ε_front + ε_ba
   haskey(__overrides, "heat_capacity_per_area") && (heat_capacity_per_area = pop!(__overrides, "heat_capacity_per_area"))
   haskey(__overrides, "emissivity_front") && (emissivity_front = pop!(__overrides, "emissivity_front"))
   haskey(__overrides, "emissivity_back") && (emissivity_back = pop!(__overrides, "emissivity_back"))
+  haskey(__overrides, "back_exposure") && (back_exposure = pop!(__overrides, "back_exposure"))
   haskey(__overrides, "earth_ir_flux") && (earth_ir_flux = pop!(__overrides, "earth_ir_flux"))
   haskey(__overrides, "earth_albedo_flux") && (earth_albedo_flux = pop!(__overrides, "earth_albedo_flux"))
   haskey(__overrides, "initial_temperature") && (initial_temperature = pop!(__overrides, "initial_temperature"))
-  haskey(__overrides, "sigma") && (sigma = pop!(__overrides, "sigma"))
 
   ### Structural Parameters (functions)
 
@@ -93,6 +94,9 @@ C · A · dT/dt = Q_sun + q_earth · A − P_electrical − σ (ε_front + ε_ba
   __local__emissivity_back = emissivity_back
   append!(__params, @parameters (emissivity_back::Real), [description = "Back-face infrared emissivity"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, emissivity_back, __local__emissivity_back)
+  __local__back_exposure = back_exposure
+  append!(__params, @parameters (back_exposure::Real), [description = "Back face exposed to space (1, deployed wing) or insulated (0, body-mounted)"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, back_exposure, __local__back_exposure)
   __local__earth_ir_flux = earth_ir_flux
   append!(__params, @parameters (earth_ir_flux::Real), [description = "Earth infrared flux absorbed by the back face [W/m²]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, earth_ir_flux, __local__earth_ir_flux)
@@ -100,48 +104,59 @@ C · A · dT/dt = Q_sun + q_earth · A − P_electrical − σ (ε_front + ε_ba
   append!(__params, @parameters (earth_albedo_flux::Real), [description = "Earth albedo flux absorbed by the back face in sunlight [W/m²]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, earth_albedo_flux, __local__earth_albedo_flux)
   __local__initial_temperature = initial_temperature
-  append!(__params, @parameters (initial_temperature::Real), [description = "Initial temperature [K]"])
+  append!(__params, @parameters (initial_temperature::Real), [description = "Initial temperature [K]", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, initial_temperature, __local__initial_temperature)
-  __local__sigma = sigma
-  append!(__params, @parameters (sigma::Real), [description = "Stefan–Boltzmann constant [W/(m²·K⁴)]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, sigma, __local__sigma)
 
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
-  append!(__vars, @variables (absorbed(t)::Real), [input = true])
-  append!(__vars, @variables (electrical(t)::Real), [input = true])
   append!(__vars, @variables (sunlit(t)::Real), [input = true])
-  append!(__vars, @variables (temperature(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (T(t)::Real))
+  append!(__vars, @variables (temperature(t)::Real), [description = "Panel temperature [K]"])
 
   ### Variables (assignments)
-  __ovr_T = pop!(__overrides, "T", nothing); isnothing(__ovr_T) || push!(__eqs, T ~ __ovr_T)
-  __ovr_T__initial = pop!(__overrides, "T.initial", nothing); isnothing(__ovr_T__initial) || (__initial_conditions[T] = __ovr_T__initial)
-  __ovr_T__guess = pop!(__overrides, "T.guess", nothing)
+  __ovr_temperature = pop!(__overrides, "temperature", nothing); isnothing(__ovr_temperature) || push!(__eqs, temperature ~ __ovr_temperature)
+  __ovr_temperature__initial = pop!(__overrides, "temperature.initial", nothing); isnothing(__ovr_temperature__initial) || (__initial_conditions[temperature] = __ovr_temperature__initial)
+  __ovr_temperature__guess = pop!(__overrides, "temperature.guess", nothing)
 
   ### Constants
   __constants = Any[]
 
   ### Components
+  push!(__systems, @named heat = __Dyad__HeatPort())
+  # Subcomponent panel of type ThermalComponents.Components.HeatCapacitor
+  __sub_panel_overrides = __pop_subcomponent_overrides!(__overrides, "panel")
+  push!(__systems, @named panel = ThermalComponents.Components.HeatCapacitor(; C=heat_capacity_per_area * area, T0=initial_temperature, __overrides = __sub_panel_overrides))
+  # Subcomponent front of type ThermalComponents.Components.BodyRadiation
+  __sub_front_overrides = __pop_subcomponent_overrides!(__overrides, "front")
+  push!(__systems, @named front = ThermalComponents.Components.BodyRadiation(; Gr=emissivity_front * area, __overrides = __sub_front_overrides))
+  # Subcomponent back of type ThermalComponents.Components.BodyRadiation
+  __sub_back_overrides = __pop_subcomponent_overrides!(__overrides, "back")
+  push!(__systems, @named back = ThermalComponents.Components.BodyRadiation(; Gr=emissivity_back * area * back_exposure, __overrides = __sub_back_overrides))
+  # Subcomponent space of type ThermalComponents.Sources.FixedTemperature
+  __sub_space_overrides = __pop_subcomponent_overrides!(__overrides, "space")
+  push!(__systems, @named space = ThermalComponents.Sources.FixedTemperature(; T=2.7, __overrides = __sub_space_overrides))
+  # Subcomponent earth of type ThermalComponents.Sources.PrescribedHeatFlow
+  __sub_earth_overrides = __pop_subcomponent_overrides!(__overrides, "earth")
+  push!(__systems, @named earth = ThermalComponents.Sources.PrescribedHeatFlow(; __overrides = __sub_earth_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_T__guess) || (__guesses[T] = __ovr_T__guess)
+  isnothing(__ovr_temperature__guess) || (__guesses[temperature] = __ovr_temperature__guess)
 
   ### Initialization Equations
-  push!(__initialization_eqs, T ~ initial_temperature)
 
   ### Assertions
   __assertions = []
 
   ### Equations
-  push!(__eqs, heat_capacity_per_area * area * ModelingToolkit.D_nounits(T) ~ absorbed + (earth_ir_flux + earth_albedo_flux * sunlit) * area - electrical - sigma * (emissivity_front + emissivity_back) * area * T ^ 4)
-  push!(__eqs, temperature ~ T)
+  push!(__eqs, earth.Q_flow ~ (earth_ir_flux + earth_albedo_flux * sunlit) * area * back_exposure)
+  push!(__eqs, temperature ~ panel.T)
+  push!(__eqs, connect(heat, panel.port, front.port_a, back.port_a, earth.port))
+  push!(__eqs, connect(front.port_b, back.port_b, space.port))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

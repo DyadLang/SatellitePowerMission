@@ -1,8 +1,8 @@
 """
 How the solar array is pointed, and the resulting cosine of the Sun incidence angle.
 
-`mode` selects the attitude and array configuration (a numeric parameter so it can
-be traded without recompiling):
+`mode` selects the attitude and array configuration. It is a number, not an enum,
+because `remake` can only change numeric parameters without recompiling the model:
 
 1. Two-axis Sun tracking: the array always faces the Sun.
 2. Single-axis tracking about the orbit normal (the usual deployable wing with a
@@ -31,7 +31,7 @@ relations
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/ArrayPointing.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {
     "sun_x": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 200, "x2": 50, "y2": 300}}}},
@@ -39,6 +39,27 @@ metadata {
     "sun_z": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 700, "x2": 50, "y2": 800}}}},
     "cos_incidence": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}}
   }
+}
+end
+
+"""
+Connection point on the spacecraft power bus.
+
+Anything that uses or stores power joins the bus with one wire. The flows at a
+junction add up to zero, so the power control unit always sees the total load, no
+matter how many loads are connected.
+
+At mission level the bus trades watts, not volts and amps. The battery state of charge
+is the potential: like the voltage of a battery bus, every unit on the bus sees it.
+The circuit-level `SolarPanel` model has true electrical pins.
+"""
+connector PowerBus
+  "Battery state of charge seen on the bus (0–1)"
+  potential soc::Real
+  "Power flowing into the connected unit [W]"
+  flow power::Power
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SpacePowerWorkshop/PowerBus.svg"}}
 }
 end
 
@@ -55,7 +76,8 @@ P = S · (flux ratio) · (sunlit fraction) · cos θ · A · packing factor · �
   so `mission_years = 0` is beginning of life (BOL) and the mission duration is
   end of life (EOL)
 
-The output is the maximum-power-point power delivered to the power control unit.
+Sunlight that is absorbed but not converted to electricity leaves through the `heat`
+port. The panel temperature comes back through the same port.
 """
 component SolarArray
   "Cosine of the Sun incidence angle"
@@ -64,14 +86,12 @@ component SolarArray
   sunlit = RealInput() {^sunlit}
   "Solar flux relative to 1 AU"
   flux_ratio = RealInput() {^flux_ratio}
-  "Array temperature [K]"
-  temperature = RealInput() {^temperature}
   "Electrical power at the maximum power point [W]"
   power = RealOutput() {^power}
-  "Solar power absorbed by the array front face [W]"
-  absorbed = RealOutput() {^absorbed}
+  "Heat exchanged with the panel structure"
+  heat = HeatPort() {^heat}
   "Array area [m²]"
-  parameter area::Real = 0.6
+  parameter area::Area = 0.6
   "Fraction of the array area covered by cells"
   parameter packing_factor::Real = 0.9
   "Cell efficiency at the reference temperature, beginning of life (triple-junction GaAs)"
@@ -79,10 +99,10 @@ component SolarArray
   "Relative change of efficiency per kelvin"
   parameter temperature_coefficient::Real = -0.0022
   "Reference temperature of the cell efficiency [K]"
-  parameter reference_temperature::Real = 301.15
+  parameter reference_temperature::Temperature = 301.15
   "Inherent losses factor (wiring, mismatch, assembly)"
   parameter inherent_degradation::Real = 0.9
-  "Power degradation per year in orbit"
+  "Power degradation per year in orbit (conservative assumption for triple-junction cells)"
   parameter degradation_per_year::Real = 0.0275
   "Years in orbit (0 = beginning of life)"
   parameter mission_years::Real = 0.0
@@ -94,111 +114,138 @@ component SolarArray
   variable irradiance::Real
   "Cell efficiency including temperature and degradation effects"
   variable effective_efficiency::Real
+  "Solar power absorbed by the array front face [W]"
+  variable absorbed::Power
 relations
   irradiance = solar_constant * flux_ratio * sunlit * cos_incidence
-  effective_efficiency = max(efficiency * (1 + temperature_coefficient * (temperature - reference_temperature)), 0.0) * inherent_degradation * (1 - degradation_per_year)^mission_years
+  effective_efficiency = max(efficiency * (1 + temperature_coefficient * (heat.T - reference_temperature)), 0.0) * inherent_degradation * (1 - degradation_per_year)^mission_years
   power = irradiance * area * packing_factor * effective_efficiency
   absorbed = absorptivity * irradiance * area
+  heat.Q_flow = power - absorbed
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/SolarArray.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {
     "cos_incidence": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 150, "x2": 50, "y2": 250}}}},
     "flux_ratio": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 400, "x2": 50, "y2": 500}}}},
     "sunlit": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750}}}},
-    "temperature": {"Dyad": {"placement": {"icon": {"x1": 200, "y1": 950, "x2": 300, "y2": 1050, "rot": -90}}}},
-    "absorbed": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050, "rot": 90}}}},
+    "heat": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050}}}},
     "power": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}}
   }
 }
 end
 
 """
-Lumped thermal model of the solar array: one temperature node with the panel's heat
-capacity, absorbing sunlight on the front face and Earth infrared and albedo on the
-back, radiating to space from both faces. Electrical power taken out of the array is
-energy that is not turned into heat.
+Lumped thermal model of the solar array panel, built from ThermalComponents parts.
 
-C · A · dT/dt = Q_sun + q_earth · A − P_electrical − σ (ε_front + ε_back) A T⁴
+The panel stores heat, radiates to deep space from its front and back faces, and
+receives Earth infrared and albedo on its back face:
+
+C · A · dT/dt = Q_heat + q_earth · A · x − σ (ε_front + x · ε_back) A T⁴
+
+`back_exposure` x is 1 for a deployed wing and 0 for a panel mounted on the spacecraft
+body, whose back face is insulated. A body-mounted panel therefore runs much hotter.
 """
 component ArrayThermal
-  "Absorbed solar power [W]"
-  absorbed = RealInput() {^absorbed}
-  "Electrical power extracted from the array [W]"
-  electrical = RealInput() {^electrical}
+  "Heat from the solar cells, and the panel temperature they see"
+  heat = HeatPort() {^heat}
   "Visible fraction of the solar disk (scales the Earth albedo load)"
   sunlit = RealInput() {^sunlit}
-  "Array temperature [K]"
-  temperature = RealOutput() {^temperature}
+  "Heat stored in the panel"
+  panel = ThermalComponents.Components.HeatCapacitor(C = heat_capacity_per_area * area, T0 = initial_temperature) {^panel}
+  "Radiation from the front face"
+  front = ThermalComponents.Components.BodyRadiation(Gr = emissivity_front * area) {^front}
+  "Radiation from the back face"
+  back = ThermalComponents.Components.BodyRadiation(Gr = emissivity_back * area * back_exposure) {^back}
+  "Deep space"
+  space = ThermalComponents.Sources.FixedTemperature(T = 2.7) {^space}
+  "Earth infrared and albedo on the back face"
+  earth = ThermalComponents.Sources.PrescribedHeatFlow() {^earth}
   "Array area [m²]"
-  parameter area::Real = 0.6
+  parameter area::Area = 0.6
   "Heat capacity per unit area [J/(m²·K)]"
   parameter heat_capacity_per_area::Real = 2000.0
   "Front-face infrared emissivity"
   parameter emissivity_front::Real = 0.85
   "Back-face infrared emissivity"
   parameter emissivity_back::Real = 0.85
+  "Back face exposed to space (1, deployed wing) or insulated (0, body-mounted)"
+  parameter back_exposure::Real = 1.0
   "Earth infrared flux absorbed by the back face [W/m²]"
   parameter earth_ir_flux::Real = 60.0
   "Earth albedo flux absorbed by the back face in sunlight [W/m²]"
   parameter earth_albedo_flux::Real = 40.0
   "Initial temperature [K]"
-  parameter initial_temperature::Real = 290.0
-  "Stefan–Boltzmann constant [W/(m²·K⁴)]"
-  parameter sigma::Real = 5.670374419e-8
-  variable T::Real
+  parameter initial_temperature::Temperature = 290.0
+  "Panel temperature [K]"
+  variable temperature::Temperature
 relations
-  initial T = initial_temperature
-  heat_capacity_per_area * area * der(T) = absorbed + (earth_ir_flux + earth_albedo_flux * sunlit) * area - electrical - sigma * (emissivity_front + emissivity_back) * area * T^4
-  temperature = T
+  connect(heat, panel.port, front.port_a, back.port_a, earth.port) {^at1}
+  connect(front.port_b, back.port_b, space.port) {^at2}
+  earth.Q_flow = (earth_ir_flux + earth_albedo_flux * sunlit) * area * back_exposure
+  temperature = panel.T
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/ArrayThermal.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
-    "temperature": {"Dyad": {"placement": {"icon": {"x1": 200, "y1": -50, "x2": 300, "y2": 50, "rot": -90}}}},
-    "absorbed": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50, "rot": 90}}}},
-    "electrical": {"Dyad": {"placement": {"icon": {"x1": 700, "y1": -50, "x2": 800, "y2": 50, "rot": 90}}}},
-    "sunlit": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}}
+    "heat": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50}}}},
+    "sunlit": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
+    "panel": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 430, "y1": 560, "x2": 570, "y2": 700, "rot": 180}}}},
+    "front": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 620, "y1": 250, "x2": 760, "y2": 390, "rot": 0}}}},
+    "back": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 620, "y1": 430, "x2": 760, "y2": 570, "rot": 0}}}},
+    "space": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 340, "x2": 1000, "y2": 480, "rot": 180}}}},
+    "earth": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 180, "y1": 430, "x2": 320, "y2": 570, "rot": 0}}}},
+    "at1": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": -1, "E": 3}, {"S": -1, "E": -2}, {"S": -2, "E": 4}, {"S": 5, "E": -2}, {"S": -2, "E": 2}], "junctions": [{"x": 500, "y": 320}, {"x": 500, "y": 500}], "renderStyle": "standard"}},
+    "at2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 810, "y": 320}], "E": -1}, {"S": 2, "M": [{"x": 810, "y": 500}], "E": -1}, {"S": -1, "E": 3}], "junctions": [{"x": 810, "y": 410}], "renderStyle": "standard"}}
   }
 }
 end
 
 """
-Battery as an energy store with a state of charge, separate charge and discharge
-efficiencies, and a capacity in watt-hours. `power` is the power at the battery
-terminals: positive while charging, negative while discharging.
+Battery as an energy store with a state of charge and separate charge and discharge
+efficiencies.
+
+Capacity fades with time in orbit: remaining capacity = capacity · (1 − fade)^years.
+The default leaves about 80 % after 5 years, the usual end-of-life definition for
+Li-ion cells. It is an assumption, not data for a specific cell.
 """
 component Battery
-  "Terminal power, positive when charging [W]"
-  power = RealInput() {^power}
-  "State of charge (0–1)"
-  soc = RealOutput() {^soc}
-  "Usable capacity [Wh]"
+  "Connection to the power control unit"
+  terminal = PowerBus() {^terminal}
+  "Usable capacity at beginning of life [Wh]"
   parameter capacity::Real = 160.0
+  "Capacity lost per year in orbit"
+  parameter fade_per_year::Real = 0.044
+  "Years in orbit (0 = beginning of life)"
+  parameter mission_years::Real = 0.0
   "Charge efficiency"
   parameter charge_efficiency::Real = 0.95
   "Discharge efficiency"
   parameter discharge_efficiency::Real = 0.95
   "Initial state of charge"
   parameter initial_soc::Real = 1.0
+  "Usable capacity at this age [Wh]"
+  parameter remaining_capacity::Real = capacity * (1 - fade_per_year)^mission_years
   "Stored energy [J]"
-  variable energy::Real
+  variable energy::Energy
+  "State of charge (0–1)"
+  variable soc::Real
 relations
-  initial energy = initial_soc * capacity * 3600
-  der(energy) = ifelse(power > 0, charge_efficiency * power, power / discharge_efficiency)
-  soc = energy / (capacity * 3600)
+  initial energy = initial_soc * remaining_capacity * 3600
+  der(energy) = ifelse(terminal.power > 0, charge_efficiency * terminal.power, terminal.power / discharge_efficiency)
+  soc = energy / (remaining_capacity * 3600)
+  terminal.soc = soc
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/Battery.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
-    "power": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
-    "soc": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050, "rot": 90}}}}
+    "terminal": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}}
   }
 }
 end
@@ -215,52 +262,54 @@ empty, the part of the load it cannot supply goes unserved.
 component PowerControlUnit
   "Array power at the maximum power point [W]"
   array_power = RealInput() {^array_power}
-  "Load power requested by the spacecraft [W]"
-  load_demand = RealInput() {^load_demand}
-  "Battery state of charge"
-  soc = RealInput() {^soc}
-  "Battery terminal power, positive when charging [W]"
-  battery_power = RealOutput() {^battery_power}
-  "Load power actually supplied [W]"
-  load_served = RealOutput() {^load_served}
-  "Array power dumped in the shunt regulator [W]"
-  shunt_power = RealOutput() {^shunt_power}
+  "Battery connection"
+  battery = PowerBus() {^battery}
+  "Spacecraft power bus: connect loads here"
+  bus = PowerBus() {^bus}
   "Array regulator (MPPT) efficiency"
   parameter regulator_efficiency::Real = 0.95
   "Maximum battery charge power [W]"
-  parameter max_charge_power::Real = 80.0
+  parameter max_charge_power::Power = 80.0
   "State-of-charge band over which charging tapers off near full charge"
   parameter charge_taper::Real = 0.03
   "State-of-charge band over which the battery stops supplying near empty"
   parameter empty_band::Real = 0.01
+  "Total power requested by everything on the bus [W]"
+  variable load_demand::Power
+  "Load power actually supplied [W]"
+  variable load_served::Power
+  "Battery terminal power, positive when charging [W]"
+  variable battery_power::Power
+  "Array power dumped in the shunt regulator [W]"
+  variable shunt_power::Power
   "Power from the array regulator onto the bus [W]"
-  variable bus_supply::Real
+  variable bus_supply::Power
   "Bus supply minus load demand [W]"
-  variable surplus::Real
+  variable surplus::Power
   "Fraction of the surplus the battery accepts (charge taper)"
   variable charge_acceptance::Real
   "Fraction of the deficit the battery can supply"
   variable discharge_availability::Real
 relations
+  bus.soc = battery.soc
+  load_demand = -bus.power
+  battery_power = -battery.power
   bus_supply = regulator_efficiency * array_power
   surplus = bus_supply - load_demand
-  charge_acceptance = min(max((1 - soc) / charge_taper, 0.0), 1.0)
-  discharge_availability = min(max(soc / empty_band, 0.0), 1.0)
+  charge_acceptance = min(max((1 - battery.soc) / charge_taper, 0.0), 1.0)
+  discharge_availability = min(max(battery.soc / empty_band, 0.0), 1.0)
   battery_power = ifelse(surplus > 0, min(surplus, max_charge_power) * charge_acceptance, surplus * discharge_availability)
   load_served = ifelse(surplus > 0, load_demand, load_demand + surplus * (1 - discharge_availability))
   shunt_power = ifelse(surplus > 0, surplus - battery_power, 0.0)
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/PowerControlUnit.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {
     "array_power": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
-    "load_demand": {"Dyad": {"placement": {"icon": {"x1": 250, "y1": 950, "x2": 350, "y2": 1050, "rot": -90}}}},
-    "soc": {"Dyad": {"placement": {"icon": {"x1": 650, "y1": 950, "x2": 750, "y2": 1050, "rot": -90}}}},
-    "battery_power": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}},
-    "load_served": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 650, "x2": 1050, "y2": 750}}}},
-    "shunt_power": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 850, "x2": 1050, "y2": 950}}}}
+    "battery": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}},
+    "bus": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050}}}}
   }
 }
 end
@@ -271,26 +320,21 @@ Spacecraft electrical loads for an Earth-observation mission.
 - Bus housekeeping (avionics, attitude control, communications receive, …): constant.
 - Survival heaters: on in eclipse.
 - Payload (imager): operates in sunlight for a duty cycle of the sunlit time
-  (or at any time when `payload_sunlit_only` is 0). It is shed when the battery
-  state of charge falls below `shed_soc`, the usual fault-protection response.
+  (or at any time when `payload_sunlit_only` is 0). The model uses the duty-averaged
+  power, not the individual on/off pulses. The payload is shed when the battery state
+  of charge falls below `shed_soc`, the usual fault-protection response.
 """
 component PowerLoads
+  "Connection to the power bus"
+  bus = PowerBus() {^bus}
   "Visible fraction of the solar disk"
   sunlit = RealInput() {^sunlit}
-  "Battery state of charge"
-  soc = RealInput() {^soc}
-  "Total load power requested from the bus [W]"
-  demand = RealOutput() {^demand}
-  "Payload power the mission plan asks for (before load shedding) [W]"
-  payload_request = RealOutput() {^payload_request}
-  "Payload power after load shedding [W]"
-  payload_enabled = RealOutput() {^payload_enabled}
   "Bus housekeeping power [W]"
-  parameter bus_power::Real = 45.0
+  parameter bus_power::Power = 45.0
   "Eclipse heater power [W]"
-  parameter heater_power::Real = 10.0
+  parameter heater_power::Power = 10.0
   "Payload power while operating [W]"
-  parameter payload_power::Real = 90.0
+  parameter payload_power::Power = 90.0
   "Payload duty cycle (fraction of sunlit time, or of all time)"
   parameter payload_duty::Real = 0.35
   "Payload operates only in sunlight (1) or at any time (0)"
@@ -299,24 +343,53 @@ component PowerLoads
   parameter shed_soc::Real = 0.5
   "Width of the load-shedding transition in state of charge"
   parameter shed_band::Real = 0.01
+  "Payload power the mission plan asks for (before load shedding) [W]"
+  variable payload_request::Power
   "Payload enable signal from fault protection (0 shed … 1 enabled)"
   variable payload_enable::Real
+  "Payload power after load shedding [W]"
+  variable payload_enabled::Power
 relations
   payload_request = payload_power * payload_duty * ifelse(payload_sunlit_only > 0.5, sunlit, 1.0)
-  payload_enable = 0.5 + 0.5 * tanh((soc - shed_soc) / shed_band)
+  payload_enable = 0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band)
   payload_enabled = payload_request * payload_enable
-  demand = bus_power + heater_power * (1 - sunlit) + payload_enabled
+  bus.power = bus_power + heater_power * (1 - sunlit) + payload_enabled
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/PowerLoads.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
     "sunlit": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
-    "demand": {"Dyad": {"placement": {"icon": {"x1": 250, "y1": -50, "x2": 350, "y2": 50, "rot": -90}}}},
-    "soc": {"Dyad": {"placement": {"icon": {"x1": 650, "y1": -50, "x2": 750, "y2": 50, "rot": 90}}}},
-    "payload_request": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 350, "x2": 1050, "y2": 450}}}},
-    "payload_enabled": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 550, "x2": 1050, "y2": 650}}}}
+    "bus": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50}}}}
+  }
+}
+end
+
+"""
+A customer's payload hosted on the satellite: constant power, day and night.
+
+Connect it to the power bus with one wire. It is shed below `shed_soc`, like the
+satellite's own payload.
+"""
+component HostedPayload
+  "Connection to the power bus"
+  bus = PowerBus() {^bus}
+  "Power the hosted payload needs [W]"
+  parameter power::Power = 25.0
+  "State of charge below which the payload is shed"
+  parameter shed_soc::Real = 0.5
+  "Width of the load-shedding transition in state of charge"
+  parameter shed_band::Real = 0.01
+relations
+  bus.power = power * (0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band))
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SpacePowerWorkshop/HostedPayload.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
+  },
+  "_links": {
+    "bus": {"Dyad": {"placement": {"icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50}}}}
   }
 }
 end
@@ -329,6 +402,9 @@ eclipses; the array pointing, solar array, array thermal model, power control un
 battery and loads close the energy balance. Cumulative energies are integrated so
 per-orbit energy balances can be read directly from the solution.
 
+Every load joins the power bus (`pcu.bus`) with one wire, and the array and its thermal
+model share one heat connection.
+
 Parameters are grouped as a mission engineer sets them: orbit and date, array
 configuration, battery, loads, and mission life.
 """
@@ -339,10 +415,11 @@ component SatellitePowerSystem
   pointing = ArrayPointing(mode = pointing_mode) {^pointing}
   array = SolarArray(area = array_area, efficiency = cell_efficiency,
                      degradation_per_year = degradation_per_year, mission_years = mission_years) {^array}
-  thermal = ArrayThermal(area = array_area) {^thermal}
+  thermal = ArrayThermal(area = array_area, back_exposure = ifelse(pointing_mode > 2.5, 0.0, 1.0)) {^thermal}
   pcu = PowerControlUnit(regulator_efficiency = regulator_efficiency,
                          max_charge_power = max_charge_rate * battery_capacity) {^pcu}
-  battery = Battery(capacity = battery_capacity, initial_soc = initial_soc) {^battery}
+  battery = Battery(capacity = battery_capacity, fade_per_year = battery_fade_per_year,
+                    mission_years = mission_years, initial_soc = initial_soc) {^battery}
   loads = PowerLoads(bus_power = bus_power, heater_power = heater_power,
                      payload_power = payload_power, payload_duty = payload_duty,
                      shed_soc = shed_soc) {^loads}
@@ -373,8 +450,10 @@ component SatellitePowerSystem
   parameter mission_years::Real = 0.0
   "Array regulator efficiency"
   parameter regulator_efficiency::Real = 0.95
-  "Battery usable capacity [Wh]"
+  "Battery usable capacity at beginning of life [Wh]"
   parameter battery_capacity::Real = 160.0
+  "Battery capacity lost per year"
+  parameter battery_fade_per_year::Real = 0.044
   "Maximum charge rate, as a fraction of capacity per hour (C-rate)"
   parameter max_charge_rate::Real = 0.5
   "Battery state of charge at the start of the simulation"
@@ -409,12 +488,10 @@ relations
   connect(pointing.cos_incidence, array.cos_incidence) {^sp4}
   connect(orbit.flux_ratio, array.flux_ratio) {^sp5}
   connect(orbit.sunlit, array.sunlit, thermal.sunlit, loads.sunlit) {^sp6}
-  connect(thermal.temperature, array.temperature) {^sp7}
-  connect(array.absorbed, thermal.absorbed) {^sp8}
-  connect(array.power, thermal.electrical, pcu.array_power) {^sp9}
-  connect(loads.demand, pcu.load_demand) {^sp10}
-  connect(battery.soc, pcu.soc, loads.soc) {^sp11}
-  connect(pcu.battery_power, battery.power) {^sp12}
+  connect(array.heat, thermal.heat) {^heat}
+  connect(array.power, pcu.array_power) {^sp9}
+  connect(pcu.bus, loads.bus) {^bus}
+  connect(pcu.battery, battery.terminal) {^sp12}
 
   initial array_energy = 0
   initial load_energy_requested = 0
@@ -423,7 +500,7 @@ relations
   initial payload_energy_enabled = 0
   initial shunt_energy = 0
   der(array_energy) = array.power
-  der(load_energy_requested) = loads.demand
+  der(load_energy_requested) = pcu.load_demand
   der(load_energy_served) = pcu.load_served
   der(payload_energy_requested) = loads.payload_request
   der(payload_energy_enabled) = loads.payload_enabled
@@ -431,28 +508,48 @@ relations
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/SatellitePowerSystem.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
-    "pcu": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 680, "y1": 380, "x2": 800, "y2": 500, "rot": 0}}}},
-    "array": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 460, "y1": 380, "x2": 580, "y2": 500, "rot": 0}}}},
-    "orbit": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 40, "y1": 375, "x2": 160, "y2": 495, "rot": 0}}}},
-    "battery": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 380, "x2": 980, "y2": 500, "rot": 0}}}},
-    "thermal": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 460, "y1": 620, "x2": 580, "y2": 740, "rot": 0}}}},
-    "loads": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 680, "y1": 620, "x2": 800, "y2": 740, "rot": 0}}}},
-    "pointing": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 260, "y1": 200, "x2": 380, "y2": 320, "rot": 0}}}},
-    "sp1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 190, "y": 387}, {"x": 190, "y": 230}], "E": 2}], "renderStyle": "standard"}},
-    "sp2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 210, "y": 406.2}, {"x": 210, "y": 260}], "E": 2}], "renderStyle": "standard"}},
-    "sp3": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 230, "y": 425.4}, {"x": 230, "y": 290}], "E": 2}], "renderStyle": "standard"}},
-    "sp4": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 420, "y": 260}, {"x": 420, "y": 404}], "E": 2}], "renderStyle": "standard"}},
-    "sp5": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 444.6}, {"x": 300, "y": 434}], "E": 2}], "renderStyle": "standard"}},
-    "sp6": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": -1, "M": [{"x": 250, "y": 464}], "E": 2}, {"S": -1, "E": -2}, {"S": -2, "E": 3}, {"S": -2, "M": [{"x": 250, "y": 780}, {"x": 640, "y": 780}, {"x": 640, "y": 680}], "E": 4}], "junctions": [{"x": 250, "y": 463.8}, {"x": 250, "y": 680}], "renderStyle": "standard"}},
-    "sp7": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
-    "sp8": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
-    "sp9": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": -1, "E": 3}, {"S": -1, "M": [{"x": 630, "y": 580}, {"x": 550, "y": 580}], "E": 2}], "junctions": [{"x": 630, "y": 440}], "renderStyle": "standard"}},
-    "sp10": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
-    "sp11": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 920, "y": 560}], "E": -1}, {"S": -1, "E": 2}, {"S": -1, "E": 3}], "junctions": [{"x": 764, "y": 560}], "renderStyle": "standard"}},
+    "orbit": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 40, "y1": 225, "x2": 160, "y2": 345, "rot": 0}}}},
+    "pointing": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 260, "y1": 70, "x2": 380, "y2": 190, "rot": 0}}}},
+    "array": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 460, "y1": 230, "x2": 580, "y2": 350, "rot": 0}}}},
+    "pcu": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 680, "y1": 230, "x2": 800, "y2": 350, "rot": 0}}}},
+    "battery": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 230, "x2": 980, "y2": 350, "rot": 0}}}},
+    "thermal": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 460, "y1": 470, "x2": 580, "y2": 590, "rot": 0}}}},
+    "loads": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 680, "y1": 470, "x2": 800, "y2": 590, "rot": 0}}}},
+    "sp1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 190, "y": 237}, {"x": 190, "y": 100}], "E": 2}], "renderStyle": "standard"}},
+    "sp2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 210, "y": 256.2}, {"x": 210, "y": 130}], "E": 2}], "renderStyle": "standard"}},
+    "sp3": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 230, "y": 275.4}, {"x": 230, "y": 160}], "E": 2}], "renderStyle": "standard"}},
+    "sp4": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 420, "y": 130}, {"x": 420, "y": 254}], "E": 2}], "renderStyle": "standard"}},
+    "sp5": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 300, "y": 294.6}, {"x": 300, "y": 284}], "E": 2}], "renderStyle": "standard"}},
+    "sp6": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": -1, "M": [{"x": 250, "y": 314}], "E": 2}, {"S": -1, "E": -2}, {"S": -2, "E": 3}, {"S": -2, "M": [{"x": 250, "y": 640}, {"x": 640, "y": 640}, {"x": 640, "y": 530}], "E": 4}], "junctions": [{"x": 250, "y": 313.8}, {"x": 250, "y": 530}], "renderStyle": "standard"}},
+    "heat": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "sp9": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "bus": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
     "sp12": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}}
+  }
+}
+end
+
+"""
+The reference satellite with a customer's payload on board: the result of the live edit.
+
+One new block and one new wire. Everything else is inherited from
+`SatellitePowerSystem`.
+"""
+component SatelliteWithHostedPayload
+  extends SatellitePowerSystem()
+  customer_payload = HostedPayload(power = hosted_power) {^customer_payload}
+  "Power the hosted payload needs [W]"
+  parameter hosted_power::Power = 25.0
+relations
+  connect(pcu.bus, customer_payload.bus) {^hosted_wire}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SpacePowerWorkshop/SatellitePowerSystem.svg"}},
+  "_links": {
+    "customer_payload": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 470, "x2": 980, "y2": 590, "rot": 0}}}},
+    "hosted_wire": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 740, "y": 410}, {"x": 920, "y": 410}], "E": 2}], "renderStyle": "standard"}}
   }
 }
 end
@@ -467,9 +564,18 @@ analysis ReferenceMissionTransient
 end
 
 """
-Reference mission at end of life (5 years).
+Reference mission in its worst case for the battery: end of life (5 years) and the
+longest eclipse of the year (day 152 of the mission calendar).
 """
 analysis ReferenceMissionEndOfLife
   extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
-  model = SatellitePowerSystem(mission_years = 5.0)
+  model = SatellitePowerSystem(mission_years = 5.0, epoch = 2461193.5)
+end
+
+"""
+The same worst case with a 25 W hosted payload on board.
+"""
+analysis HostedPayloadEndOfLife
+  extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
+  model = SatelliteWithHostedPayload(mission_years = 5.0, epoch = 2461193.5)
 end

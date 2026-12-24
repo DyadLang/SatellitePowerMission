@@ -191,6 +191,9 @@ export ReferenceMissionTransient__System
   # battery and loads close the energy balance. Cumulative energies are integrated so
   # per-orbit energy balances can be read directly from the solution.
   # 
+  # Every load joins the power bus (`pcu.bus`) with one wire, and the array and its thermal
+  # model share one heat connection.
+  # 
   # Parameters are grouped as a mission engineer sets them: orbit and date, array
   # configuration, battery, loads, and mission life.
   var"model"::Union{Nothing, System} = SpacePowerWorkshop.SatellitePowerSystem(; name=:SatellitePowerSystem)

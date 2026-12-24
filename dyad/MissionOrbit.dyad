@@ -48,7 +48,7 @@ relations
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/OrbitEnvironment.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
     "sun_x": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 50, "x2": 1050, "y2": 150}}}},
@@ -128,7 +128,7 @@ relations
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SpacePowerWorkshop/MissionOrbit.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 500, "y": 1100, "rot": 0}]
   },
   "_links": {
     "sun_x": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 50, "x2": 1050, "y2": 150}}}},

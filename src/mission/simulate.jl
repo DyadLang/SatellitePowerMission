@@ -4,24 +4,40 @@
 # that is a `remake` of one ODEProblem. Changing orbit parameters in the remake
 # re-runs SatelliteToolbox inside the `OrbitEnvironment` component.
 
-const _MISSION_MODEL = Ref{Any}(nothing)
+const _MISSION_MODELS = Dict{Bool, Any}()
 const _MISSION_MODEL_LOCK = ReentrantLock()
 
-"""
-    mission_model()
+"A compiled model to use instead of the built-in ones, set by the mission explorer."
+const MISSION_MODEL = ScopedValue{Any}(nothing)
 
-The compiled `SatellitePowerSystem` and a template `ODEProblem`, built on first use
-(this takes about a minute the first time in a session).
 """
-function mission_model()
+    compile_mission_model(satellite, overrides = [])
+
+Compile a `SatellitePowerSystem`, or a model that extends it, for use by the mission
+analysis functions: `with(MISSION_MODEL => compiled) do ... end`.
+"""
+function compile_mission_model(satellite, overrides = [])
+    sys = simplify_model(satellite)
+    prob = ODEProblem(sys, collect(overrides), (0.0, 1.0))
+    (; sys, prob)
+end
+
+_has_hosted_power(sys) = any(p -> endswith(string(p), "hosted_power"), parameters(sys))
+
+"""
+    mission_model(; hosted = false)
+
+The compiled `SatellitePowerSystem` (or `SatelliteWithHostedPayload` when `hosted` is
+true) and a template `ODEProblem`, built on first use. The first build in a session takes
+a minute or more.
+"""
+function mission_model(; hosted::Bool = false)
+    MISSION_MODEL[] === nothing || return MISSION_MODEL[]
     lock(_MISSION_MODEL_LOCK) do
-        if _MISSION_MODEL[] === nothing
-            @named satellite = SatellitePowerSystem()
-            sys = simplify_model(satellite)
-            prob = ODEProblem(sys, [], (0.0, 1.0))
-            _MISSION_MODEL[] = (; sys, prob)
+        get!(_MISSION_MODELS, hosted) do
+            @named satellite = (hosted ? SatelliteWithHostedPayload : SatellitePowerSystem)()
+            compile_mission_model(satellite)
         end
-        _MISSION_MODEL[]
     end
 end
 
@@ -32,13 +48,13 @@ mission_period(d::MissionDesign) = orbital_period_s(EARTH_RADIUS + 1e3 * d.altit
     model_parameters(sys, design; day = 0.0, years = 0.0)
 
 Parameter overrides of `SatellitePowerSystem` for `design`, simulated `day` days after
-the mission start with the array aged `years` years.
+the mission start with the array and battery aged `years` years.
 """
 function model_parameters(sys, d::MissionDesign; day = 0.0, years = 0.0)
     haskey(POINTING_MODES, d.pointing) ||
         throw(ArgumentError("Unknown pointing mode $(d.pointing); use one of $(keys(POINTING_MODES))"))
     jd0 = julian_date(d.mission_start)
-    [
+    params = [
         sys.altitude => 1e3 * d.altitude_km,
         sys.sun_synchronous => d.sun_synchronous ? 1.0 : 0.0,
         sys.ltdn_hours => d.ltdn_hours,
@@ -52,6 +68,7 @@ function model_parameters(sys, d::MissionDesign; day = 0.0, years = 0.0)
         sys.degradation_per_year => d.degradation_per_year,
         sys.mission_years => years,
         sys.battery_capacity => d.battery_capacity,
+        sys.battery_fade_per_year => d.battery_fade_per_year,
         sys.max_charge_rate => d.max_charge_rate,
         sys.bus_power => d.bus_power,
         sys.heater_power => d.heater_power,
@@ -60,20 +77,26 @@ function model_parameters(sys, d::MissionDesign; day = 0.0, years = 0.0)
         sys.shed_soc => d.shed_soc,
         sys.initial_soc => 1.0,
     ]
+    if _has_hosted_power(sys)
+        push!(params, sys.hosted_power => d.hosted_power)
+    elseif d.hosted_power > 0
+        error("The model has no hosted payload; use SatelliteWithHostedPayload")
+    end
+    return params
 end
 
 """
     simulate_case(design; day = 0.0, years = 0.0, orbits = 3, saveat = 20.0)
 
 Simulate `orbits` orbits of `design`, starting `day` days after the mission start,
-with the array aged `years` years (0 = beginning of life). The first orbit is a
+with the array and battery aged `years` years (0 = beginning of life). The first orbit is a
 warm-up from a full battery; metrics use the orbits after it.
 
 Returns a named tuple of time series (time in seconds from the case start) plus the
 case settings.
 """
 function simulate_case(d::MissionDesign; day = 0.0, years = 0.0, orbits = 3, saveat = 20.0)
-    (; sys, prob) = mission_model()
+    (; sys, prob) = mission_model(; hosted = d.hosted_power > 0)
     period = mission_period(d)
     p = remake(prob; p = model_parameters(sys, d; day, years), tspan = (0.0, orbits * period))
     sol = solve(p, Tsit5(); saveat, reltol = 1e-7, abstol = 1e-6)
@@ -86,7 +109,7 @@ function simulate_case(d::MissionDesign; day = 0.0, years = 0.0, orbits = 3, sav
         beta = sol[sys.orbit.beta],
         cos_incidence = sol[sys.pointing.cos_incidence],
         array_power = sol[sys.array.power],
-        load_demand = sol[sys.loads.demand],
+        load_demand = sol[sys.pcu.load_demand],
         load_served = sol[sys.pcu.load_served],
         payload_request = sol[sys.loads.payload_request],
         payload_enabled = sol[sys.loads.payload_enabled],

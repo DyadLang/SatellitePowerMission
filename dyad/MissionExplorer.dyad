@@ -1,0 +1,23 @@
+"""
+Explore a satellite design in a Dyad Studio tab, with sliders and requirement checks.
+
+The model must be `SatellitePowerSystem` or extend it. The Julia side is `src/explorer/`.
+"""
+partial analysis MissionExplorerAnalysis
+  extends Analysis
+  "The satellite to explore"
+  model::Dyad.EmptyComponent = Dyad.EmptyComponent()
+  "Port the page is served on, to this computer only"
+  parameter port::Integer = 8322
+end
+
+"""
+Can the satellite meet its power requirements? Move a slider to find out.
+
+The sliders start at the values in the model. A block added to `SatellitePowerSystem`
+is part of this model too, so its effect shows here.
+"""
+analysis MissionExplorer
+  extends MissionExplorerAnalysis()
+  model = SatelliteWithHostedPayload(hosted_power = 0.0, mission_years = 5.0)
+end

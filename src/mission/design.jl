@@ -52,11 +52,13 @@ Base.@kwdef struct MissionDesign
     array_area::Float64 = 0.6
     "Cell efficiency at beginning of life"
     cell_efficiency::Float64 = 0.295
-    "Array power degradation per year"
+    "Array power degradation per year (conservative assumption for triple-junction cells)"
     degradation_per_year::Float64 = 0.0275
     # Battery
-    "Battery usable capacity [Wh]"
+    "Battery usable capacity at beginning of life [Wh]"
     battery_capacity::Float64 = 160.0
+    "Battery capacity lost per year (assumption: about 80 % left after 5 years)"
+    battery_fade_per_year::Float64 = 0.044
     "Maximum charge rate [C]"
     max_charge_rate::Float64 = 0.5
     # Loads
@@ -70,6 +72,8 @@ Base.@kwdef struct MissionDesign
     payload_duty::Float64 = 0.35
     "Battery state of charge below which the payload is shed"
     shed_soc::Float64 = 0.5
+    "Power of a customer's hosted payload, on day and night [W] (0 = none)"
+    hosted_power::Float64 = 0.0
     # Constellation
     "Number of orbital planes"
     planes::Int = 1
@@ -106,7 +110,7 @@ reference_mission() = MissionDesign()
     PowerRequirements(; kwargs...)
 
 Mission-level power requirements, checked at the worst-case season. Power and energy
-requirements are checked at end of life; array temperature limits at both
+requirements are checked at end of life, with an aged array and an aged battery; array temperature limits at both
 beginning and end of life.
 """
 Base.@kwdef struct PowerRequirements
@@ -126,7 +130,9 @@ end
     MassModel(; kwargs...)
 
 Parametric masses of the power subsystem's sized elements, for trading performance
-against mass. Values are typical for small-satellite hardware.
+against mass. Values are round-number assumptions for small-satellite hardware, not data
+for specific parts. The drive mass can decide which array type is lightest, so replace it
+with your own figure before you compare array types.
 """
 Base.@kwdef struct MassModel
     "Rigid solar panel areal density, cells and substrate [kg/m²]"
