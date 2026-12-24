@@ -43,7 +43,7 @@ cd scripts/visualization && julia +dyad-3.6.0 --project=. dashboard.jl
 - `dyad/MissionOrbit.dyad`: `external component OrbitEnvironment` (interface only) and `MissionOrbit`, whose parameter bindings derive inclination/node from altitude, local time of the descending node and date by calling SatelliteToolbox helpers (`sun_synchronous_inclination`, `raan_from_ltdn`, `raan_drift_rate`).
 - `dyad/orbit_environment.jl`: Julia implementation of `OrbitEnvironment`. An opaque `OrbitEphemeris` parameter (SatelliteToolbox J2 propagator, cached by time) is built by a `@register_symbolic` function in the parameter `bindings`, so `remake` with new orbit parameters rebuilds it. Outputs: Sun vector in LVLH, conical shadow fraction, beta, flux ratio, altitude, nadir·Sun.
 - `dyad/MissionPower.dyad`: `ArrayPointing` (mode is a numeric parameter 1–5 so it can change without recompiling), `PowerBus` connector (potential = state of charge, flow = power in W), `SolarArray` and `ArrayThermal` (joined by a `HeatPort`), `Battery` (with ageing), `PowerControlUnit`, `PowerLoads`, `HostedPayload`, top-level `SatellitePowerSystem`, `SatelliteWithHostedPayload` (extends it), and the analyses.
-- `dyad/MissionTests.dyad`: component tests with hand-calculated answers, run by `Pkg.test()`. Run only some groups with `Pkg.test(test_args = ["components"])` (`components`, `mission`, `fleet`).
+- `dyad/MissionTests.dyad`: component tests with hand-calculated answers, run by `Pkg.test()`. Run only some groups with `Pkg.test(test_args = ["components"])` (`components`, `mission`, `fleet`, `explorer`).
 - Flags such as `sun_synchronous` and `payload_sunlit_only` are `Real` 1/0 parameters compared with `> 0.5`: Boolean parameters cannot be set through `remake`.
 
 ### Mission analysis (Julia, `src/mission/`)
@@ -53,7 +53,11 @@ cd scripts/visualization && julia +dyad-3.6.0 --project=. dashboard.jl
 - `geometry.jl`: `orbit_elements`, `orbit_track` (for season scans and 3D views).
 - `evaluate.jl`: `season_scan`, `critical_days`, `evaluate_design`, `trade_study`, `size_array`, `size_battery`, `constellation_study`.
 
-### Mission Trade Explorer
+### Mission explorer pane
+
+`dyad/MissionExplorer.dyad` declares the custom analysis; `src/explorer/` implements it. `spec.jl` is included before the generated code. `run_analysis` compiles the analysis's own model, serves `explorer.html` on localhost and opens it in a Studio tab through the `custompane+html` MIME type. The mission functions use that model through the scoped value `MISSION_MODEL`. The page has no dependencies; keep Makie out of it. `SatelliteWithHostedPayload` names its block `customer_payload` so that a live edit can add a block called `hosted` to `SatellitePowerSystem`.
+
+### Mission Trade Explorer (browser app)
 
 `apps/MissionTradeExplorer/` has its own Project.toml with SpacePowerWorkshop as a `[sources]` path dependency. `explorer.jl` builds a backend-agnostic Makie figure; `app.jl` serves the main page at `/` and the backup studies at `/studies` with WGLMakie/Bonito. In Makie 0.24, update plot inputs with `obs[] = ...` (not `obs.val`), and give recipes like `barplot!` a single observable of points so x and y change together.
 

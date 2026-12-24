@@ -234,9 +234,9 @@ One new block and one new wire. Everything else is inherited from
   # Subcomponent loads of type SpacePowerWorkshop.PowerLoads
   __sub_loads_overrides = __pop_subcomponent_overrides!(__overrides, "loads")
   push!(__systems, @named loads = SpacePowerWorkshop.PowerLoads(; bus_power=bus_power, heater_power=heater_power, payload_power=payload_power, payload_duty=payload_duty, shed_soc=shed_soc, __overrides = __sub_loads_overrides))
-  # Subcomponent hosted of type SpacePowerWorkshop.HostedPayload
-  __sub_hosted_overrides = __pop_subcomponent_overrides!(__overrides, "hosted")
-  push!(__systems, @named hosted = SpacePowerWorkshop.HostedPayload(; power=hosted_power, __overrides = __sub_hosted_overrides))
+  # Subcomponent customer_payload of type SpacePowerWorkshop.HostedPayload
+  __sub_customer_payload_overrides = __pop_subcomponent_overrides!(__overrides, "customer_payload")
+  push!(__systems, @named customer_payload = SpacePowerWorkshop.HostedPayload(; power=hosted_power, __overrides = __sub_customer_payload_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -277,7 +277,7 @@ One new block and one new wire. Everything else is inherited from
   push!(__eqs, connect(array.power, pcu.array_power))
   push!(__eqs, connect(pcu.bus, loads.bus))
   push!(__eqs, connect(pcu.battery, battery.terminal))
-  push!(__eqs, connect(pcu.bus, hosted.bus))
+  push!(__eqs, connect(pcu.bus, customer_payload.bus))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

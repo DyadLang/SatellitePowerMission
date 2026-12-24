@@ -80,7 +80,13 @@ The battery, the power control unit and every load join a **power bus** (`PowerB
 
 Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in a fraction of a second.
 
-Three analyses come with the Dyad model: `ReferenceMissionTransient` (beginning of life), `ReferenceMissionEndOfLife` (5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with a 25 W hosted payload).
+### Explore a design in Dyad Studio
+
+Run the `MissionExplorer` analysis. It opens a tab with sliders for the hosted payload, battery, solar array, orbit and mission life. The requirements and plots update when you move a slider. The first run compiles the model, which can take a few minutes.
+
+The sliders start at the values in the Dyad model. When you change `SatellitePowerSystem`, for example by adding a block, run the analysis again to see the effect. Outside Dyad Studio, `MissionExplorer()` prints an address to open in a browser.
+
+Three more analyses come with the Dyad model: `ReferenceMissionTransient` (beginning of life), `ReferenceMissionEndOfLife` (5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with a 25 W hosted payload).
 
 ### Can this satellite carry a customer's payload?
 
@@ -127,7 +133,7 @@ cs.fleet_power_mass_common, cs.fleet_power_mass_tailored
 
 The first evaluation compiles the model. This takes from one to a few minutes, depending on the computer. After that, a full evaluation (six cases) takes well under a second.
 
-### Mission Trade Explorer
+### Mission Trade Explorer (browser app)
 
 ```bash
 julia +dyad-3.6.0 --project=apps/MissionTradeExplorer -e 'using Pkg; Pkg.instantiate()'

@@ -2,14 +2,14 @@
 
 **Point:** one model of the whole satellite shows that the two obvious fixes both fail.
 
-**Time:** about 8 minutes. **You need:** Dyad Studio, this repository, and the app as a backup.
+**Time:** about 8 minutes. **You need:** Dyad Studio and this repository. The browser app is an optional backup.
 
 ![The result: one new block, one new wire](../assets/satellite_with_hosted_payload.png)
 
 ## Before the call
 
-1. Start the app and open http://localhost:8080. Compiling can take a few minutes.
-2. In Dyad Studio, open `SatellitePowerSystem` and run `ReferenceMissionEndOfLife` once, so the session is warm.
+1. In Dyad Studio, run the `MissionExplorer` analysis. It opens in a tab. The first run compiles the model, which can take a few minutes.
+2. Put the tab next to the `SatellitePowerSystem` diagram.
 3. Do the full edit below once and write down how long the rebuild takes. Then undo it.
 4. Record a good run as a backup.
 
@@ -17,7 +17,7 @@
 
 1. **Ask the question.** "A customer wants to put a 25 W payload on this satellite. Can it carry it?"
 2. **Show the model.** Open the `SatellitePowerSystem` diagram: orbit, array, battery, loads. Open `Battery` to show that the equations are readable.
-3. **Show that it works today.** Run `ReferenceMissionEndOfLife` and plot `battery.soc`. After 5 years, on the worst day, the lowest charge is about 74 %. The limit is 70 %.
+3. **Show that it works today.** The `MissionExplorer` tab says "All requirements met". After 5 years, on the worst day, the lowest charge is about 74 %. The limit is 70 %.
 4. **Make the edit.** Drag in a `HostedPayload` and connect its `bus` to `pcu.bus`. That is one block and one wire. In text:
 
    ```dyad
@@ -26,8 +26,8 @@
    connect(pcu.bus, hosted.bus)
    ```
 
-5. **Run it again.** The lowest charge falls to about 57 %, and the battery no longer fills up in sunlight.
-6. **Try the obvious fixes**, here or in the app (**Hosted payload** slider at 25 W):
+5. **Run `MissionExplorer` again.** It compiles the model you just changed. The tab now says "Requirements not met": the battery goes too low, and it no longer fills up in sunlight.
+6. **Try the obvious fixes** with the **Battery** and **Solar array** sliders. Leave **Hosted payload** at 0, because your new block already adds the 25 W:
 
    | Fix | Result |
    |---|---|
@@ -37,13 +37,15 @@
 
 7. **Stop and ask.** "Which of your systems has a question like this?"
 
-If the live edit fails, open `SatelliteWithHostedPayload` and run `HostedPayloadEndOfLife`. It is the same model, already built.
+If the live edit fails, undo it and use the **Hosted payload** slider at 25 W in the tab you already have open. It gives the same result. To show the finished diagram, open `SatelliteWithHostedPayload`.
+
+To show the plots in Dyad Studio itself, run `ReferenceMissionEndOfLife` and `HostedPayloadEndOfLife` and plot `battery.soc`.
 
 ## Say this plainly
 
-- **Shown today:** the Dyad model, the orbit from an existing Julia library (SatelliteToolbox) used as a Dyad component, and a web app that runs the same model.
+- **Shown today:** the Dyad model, the orbit from an existing Julia library (SatelliteToolbox) used as a Dyad component, and a Dyad analysis that opens an interactive page on the same model.
 - **Not shown today:** links to STK or Cameo, SysML v2, FMU export of this model, hardware in the loop, and an AI agent that makes this edit.
-- The app is Julia code that calls the Dyad model. It is not part of Dyad.
+- The page in the tab is custom code in this repository (`src/explorer/`), run by a Dyad analysis. It is not a built-in Dyad feature.
 
 ## Likely questions
 

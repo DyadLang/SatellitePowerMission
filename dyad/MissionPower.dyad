@@ -540,15 +540,15 @@ One new block and one new wire. Everything else is inherited from
 """
 component SatelliteWithHostedPayload
   extends SatellitePowerSystem()
-  hosted = HostedPayload(power = hosted_power) {^hosted}
+  customer_payload = HostedPayload(power = hosted_power) {^customer_payload}
   "Power the hosted payload needs [W]"
   parameter hosted_power::Power = 25.0
 relations
-  connect(pcu.bus, hosted.bus) {^hosted_wire}
+  connect(pcu.bus, customer_payload.bus) {^hosted_wire}
 metadata {
   "Dyad": {"icons": {"default": "dyad://SpacePowerWorkshop/SatellitePowerSystem.svg"}},
   "_links": {
-    "hosted": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 470, "x2": 980, "y2": 590, "rot": 0}}}},
+    "customer_payload": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 860, "y1": 470, "x2": 980, "y2": 590, "rot": 0}}}},
     "hosted_wire": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 740, "y": 410}, {"x": 920, "y": 410}], "E": 2}], "renderStyle": "standard"}}
   }
 }

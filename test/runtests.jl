@@ -4,7 +4,7 @@ using Test
 const SPW = SpacePowerWorkshop
 
 # Run everything, or only some groups: Pkg.test(test_args = ["components", "fleet"])
-const GROUPS = isempty(ARGS) ? ["components", "mission", "fleet"] : ARGS
+const GROUPS = isempty(ARGS) ? ["components", "mission", "fleet", "explorer"] : ARGS
 
 # Component tests written in Dyad (dyad/MissionTests.dyad), with hand-calculated answers
 "components" in GROUPS && include("../generated/tests.jl")
@@ -117,3 +117,28 @@ if "fleet" in GROUPS
     @test cs.fleet_power_mass_tailored < cs.fleet_power_mass_common
 end
 end # fleet
+
+if "explorer" in GROUPS
+@testset "Mission explorer analysis" begin
+    solution = MissionExplorer(port = 18322)
+    x = solution.server
+    function get_page(path)
+        io = SPW.Sockets.connect("127.0.0.1", x.port)
+        write(io, "GET $path HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        read(io, String)
+    end
+    @test isopen(x)
+    # The sliders start at the values in the Dyad model, which match the reference mission
+    @test x.start.hosted_power == 0
+    @test power_system_mass(x.start) == power_system_mass(reference_mission())
+    @test occursin("<html", get_page("/"))
+    @test occursin("\"field\":\"hosted_power\"", get_page("/setup"))
+    @test occursin("{\"passed\":true", get_page("/check?"))
+    @test occursin("{\"passed\":false", get_page("/check?hosted_power=25"))
+    @test occursin("{\"passed\":true", get_page("/check?hosted_power=25&battery_capacity=230&array_area=0.7"))
+    @test startswith(get_page("/check?array_area=abc"), "HTTP/1.1 400")
+    @test startswith(get_page("/nothing"), "HTTP/1.1 404")
+    close(x)
+    @test !isopen(x)
+end
+end # explorer

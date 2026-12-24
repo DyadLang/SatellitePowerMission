@@ -7,6 +7,23 @@
 const _MISSION_MODELS = Dict{Bool, Any}()
 const _MISSION_MODEL_LOCK = ReentrantLock()
 
+"A compiled model to use instead of the built-in ones, set by the mission explorer."
+const MISSION_MODEL = ScopedValue{Any}(nothing)
+
+"""
+    compile_mission_model(satellite, overrides = [])
+
+Compile a `SatellitePowerSystem`, or a model that extends it, for use by the mission
+analysis functions: `with(MISSION_MODEL => compiled) do ... end`.
+"""
+function compile_mission_model(satellite, overrides = [])
+    sys = simplify_model(satellite)
+    prob = ODEProblem(sys, collect(overrides), (0.0, 1.0))
+    (; sys, prob)
+end
+
+_has_hosted_power(sys) = any(p -> endswith(string(p), "hosted_power"), parameters(sys))
+
 """
     mission_model(; hosted = false)
 
@@ -15,12 +32,11 @@ true) and a template `ODEProblem`, built on first use. The first build in a sess
 a minute or more.
 """
 function mission_model(; hosted::Bool = false)
+    MISSION_MODEL[] === nothing || return MISSION_MODEL[]
     lock(_MISSION_MODEL_LOCK) do
         get!(_MISSION_MODELS, hosted) do
             @named satellite = (hosted ? SatelliteWithHostedPayload : SatellitePowerSystem)()
-            sys = simplify_model(satellite)
-            prob = ODEProblem(sys, [], (0.0, 1.0))
-            (; sys, prob)
+            compile_mission_model(satellite)
         end
     end
 end
@@ -61,7 +77,11 @@ function model_parameters(sys, d::MissionDesign; day = 0.0, years = 0.0)
         sys.shed_soc => d.shed_soc,
         sys.initial_soc => 1.0,
     ]
-    d.hosted_power > 0 && push!(params, sys.hosted_power => d.hosted_power)
+    if _has_hosted_power(sys)
+        push!(params, sys.hosted_power => d.hosted_power)
+    elseif d.hosted_power > 0
+        error("The model has no hosted payload; use SatelliteWithHostedPayload")
+    end
     return params
 end
 
