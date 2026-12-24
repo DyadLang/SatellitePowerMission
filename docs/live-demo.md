@@ -44,7 +44,7 @@ To show the plots in Dyad Studio itself, run `ReferenceMissionEndOfLife` and `Ho
 ## Say this plainly
 
 - **Shown today:** the Dyad model, the orbit from an existing Julia library (SatelliteToolbox) used as a Dyad component, and a Dyad analysis that opens an interactive page on the same model.
-- **Not shown today:** links to STK or Cameo, SysML v2, FMU export of this model, hardware in the loop, and an AI agent that makes this edit.
+- **Not shown today:** links to other mission analysis or systems engineering tools, SysML v2, FMU export of this model, hardware in the loop, and an AI agent that makes this edit.
 - The page in the tab is custom code in this repository (`src/explorer/`), run by a Dyad analysis. It is not a built-in Dyad feature.
 
 ## Likely questions
