@@ -13,14 +13,21 @@ orbit to the solar array, its temperature, the battery and the loads.
 
 *The `MissionExplorer` analysis with the payload added: the satellite no longer meets every requirement.*
 
-At the end of the mission, in the worst season:
+At the end of the mission, in the worst season. The battery values are the worst of 30 orbits, and the
+camera value is for the last five:
 
-| Change | Battery discharge (limit 30 %) | Recharged each orbit | Result |
-|---|---|---|---|
-| None | 43.5 % | no | fails |
-| Bigger battery, 160 → 300 Wh | 23.2 % | no: the array cannot refill it | fails |
-| Bigger array, 0.6 → 0.8 m² | 38.4 % | yes | fails |
-| Both: battery 230 Wh and array 0.7 m² | 26.7 % | yes | **works**, +0.9 kg |
+| Change | Most battery used in one orbit (limit 30 %) | Lowest recharge (limit 98 %) | Camera work done | Result |
+|---|---|---|---|---|
+| None | 38 % | 77 % | 87 % | fails: the battery runs down and the camera is switched off |
+| Bigger battery, 160 → 300 Wh | 21 % | 66 % | 93 % | fails the same way, only later |
+| Bigger array, 0.6 → 0.8 m² | 38 % | 100 % | 100 % | fails |
+| Both: battery 230 Wh and array 0.7 m² | 27 % | 100 % | 100 % | **works**, +0.9 kg |
+
+The pane simulates three orbits, so it shows 43.5 % for the first row: the total fall from a full
+battery, not the use in one orbit. In a longer run the first row settles at about 35 % in each orbit,
+because the battery no longer fills and the camera is switched off for part of the time.
+
+Over a range of payloads, each extra 10 W costs about 0.4 kg of array and battery.
 
 ## Getting started
 
@@ -43,6 +50,24 @@ For a tour first, download the [slides](docs/mission-deck.html) and open them in
 To add a payload to the model yourself, open the `SatellitePowerSystem` diagram, add a
 `HostedPayload` block and connect its `bus` to the `bus` of `pcu`. Then run `MissionExplorer` again,
 with its **Hosted payload** slider at 0 W, because the block already draws its own 25 W.
+
+## Change the physics with an AI agent
+
+Paste this into the Dyad Agent, or any coding agent that can run the Dyad compiler:
+
+```text
+Add a night camera to the satellite. The camera uses 40 W, but only in shadow. It does not switch off when the battery is low.
+1. Make a new Dyad component, NightCamera. Connect it to the power bus and to the sunlight signal from the orbit.
+2. Add it to SatellitePowerSystem as a block named night_camera, with its wires and a place on the diagram.
+3. Add a component test with an answer that you calculate by hand.
+4. Compile the project and run the component tests.
+Do not change the other equations. Show me the new equation and the test result.
+```
+
+Review the new equation, then run `MissionExplorer` again. The satellite now uses about 46 % of its
+battery in one orbit. A 250 Wh battery is enough to meet every requirement. This payload does not need a
+bigger array, because it works only in shadow. The pinned mission tests will fail after this change,
+because they describe the satellite without the camera.
 
 ## The mission
 
@@ -98,6 +123,7 @@ the 25 W payload).
 - **Body-mounted panels:** Earth heat on the front face is not included. The model also assumes that the array always delivers its maximum power, which makes a panel cooler than one with a full battery and unused power.
 - **Room for the panel.** The model does not check that a large body-mounted panel (above 1 m² for some planes) fits on a small satellite.
 - **Watts, not volts.** The mission model has no bus voltage. The workshop's `SolarPanel` model has electrical pins.
+- **Three orbits.** The checks simulate three orbits. That catches a battery that runs down, but the smallest array from `size_array` can be about 2 % too small.
 - "Payload energy delivered" cannot fail before the battery limit does, with the default settings.
 
 ## Use it from Julia
