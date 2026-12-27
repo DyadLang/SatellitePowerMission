@@ -56,12 +56,12 @@ with its **Hosted payload** slider at 0 W, because the block already draws its o
 Paste this into the Dyad Agent, or any coding agent that can run the Dyad compiler:
 
 ```text
-Add a night camera to the satellite. The camera uses 40 W, but only in shadow. It does not switch off when the battery is low.
-1. Make a new Dyad component, NightCamera. Connect it to the power bus and to the sunlight signal from the orbit.
-2. Add it to SatellitePowerSystem as a block named night_camera, with its wires and a place on the diagram.
-3. Add a component test with an answer that you calculate by hand.
-4. Compile the project and run the component tests.
-Do not change the other equations. Show me the new equation and the test result.
+Add a NightCamera component to SatellitePowerSystem as night_camera, and place it on the diagram.
+The camera uses 40 W, but only in shadow.
+It does not switch off when the battery is low.
+Connect it to the power bus and to the sunlight signal.
+Add a component test.
+Compile the project, run the component tests, and run the analysis MissionExplorer.
 ```
 
 Review the new equation, then run `MissionExplorer` again. The satellite now uses about 46 % of its
@@ -116,7 +116,7 @@ the 25 W payload).
 
 ## What the model leaves out
 
-- **No flight or test data.** The checks are hand calculations and SatelliteAnalysis eclipse times.
+- **No flight or test data.** There is no measured power, temperature or battery charge for this satellite. The time in shadow agrees with [SatelliteAnalysis](https://github.com/JuliaSpace/SatelliteAnalysis.jl) within 0.5 % on 25 dates of the first year. Both use the same orbit and Sun position, but separate shadow calculations.
 - **Assumed ageing:** 2.75 % per year for the array and 4.4 % per year for the battery. Use your own cell data.
 - **Assumed masses.** The 2 kg array drive can decide which array type is lightest.
 - **Average payload power.** The model uses 90 W × 35 % duty, not the 90 W pulses.
