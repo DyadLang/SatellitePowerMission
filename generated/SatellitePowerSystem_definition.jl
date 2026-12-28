@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    SatellitePowerSystem(; name, altitude, sun_synchronous, ltdn_hours, inclination_deg, raan_deg, mission_start, epoch, pointing_mode, array_area, cell_efficiency, degradation_per_year, mission_years, regulator_efficiency, battery_capacity, battery_fade_per_year, max_charge_rate, initial_soc, bus_power, heater_power, payload_power, payload_duty, shed_soc, __overrides)
 
-Satellite electrical power system in its mission orbit: the mission-level model.
+Represents the power system of a satellite in its mission orbit.
 
 The orbit (SatelliteToolbox.jl through `MissionOrbit`) drives the Sun geometry and
 eclipses; the array pointing, solar array, array thermal model, power control unit,

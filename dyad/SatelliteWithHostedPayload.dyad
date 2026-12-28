@@ -1,0 +1,34 @@
+"""
+Represents the reference satellite with a customer's payload on board.
+
+One new block and one new wire. Everything else is inherited from
+`SatellitePowerSystem`.
+"""
+component SatelliteWithHostedPayload
+  extends SatellitePowerSystem()
+  customer_payload = HostedPayload(power = hosted_power) {^customer_payload}
+  "Power the hosted payload needs [W]"
+  parameter hosted_power::Power = 25.0
+relations
+  connect(pcu.bus, customer_payload.bus) {^id2}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/SatelliteWithHostedPayload.svg"}
+  },
+  "_links": {
+    "customer_payload": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 860, "y1": 470, "x2": 980, "y2": 590, "rot": 0}
+        }
+      }
+    },
+    "id2": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 740, "y": 410}, {"x": 920, "y": 410}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

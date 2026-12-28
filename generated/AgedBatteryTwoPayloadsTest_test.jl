@@ -6,8 +6,8 @@
 
 __dyad_run_test_case!(
   SatellitePowerMission.AgedBatteryTwoPayloadsTest,
-  "case1 for SatellitePowerMission.AgedBatteryTwoPayloadsTest";
-  case_name="case1",
+  "calculated for SatellitePowerMission.AgedBatteryTwoPayloadsTest";
+  case_name="calculated",
   component_stem="AgedBatteryTwoPayloadsTest",
   module_path=String[],
   start=0e+0,

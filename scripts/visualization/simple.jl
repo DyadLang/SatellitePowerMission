@@ -31,7 +31,7 @@ using ModelingToolkit, DyadInterface
 @time @mtkbuild panel = SolarPanel()
 prob = ODEProblem(
     panel, 
-    [panel.converter.β => -28, panel.converter.stored_energy => 1], # parameter overrides
+    [panel.converter.beta => -28, panel.converter.stored_energy => 1], # parameter overrides
     (0.0, SatellitePowerMission.end_time);                             # time span
     guesses = [panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1]
 )

@@ -5,11 +5,11 @@
 
 
 @doc Markdown.doc"""
-   MissionOrbit(; name, altitude, eccentricity, sun_synchronous, ltdn_hours, inclination_deg, raan_deg, mission_start, epoch, semi_major_axis, inclination, raan, __overrides)
+   MissionOrbit(; name, altitude, eccentricity, sun_synchronous, ltdn_hours, inclination_deg, raan_deg, mission_start, epoch, __overrides)
 
-Mission orbit defined the way mission engineers specify it.
+Computes the orbit and Sun geometry from the values that a mission engineer sets.
 
-A circular-ish LEO orbit given by altitude and either:
+The orbit is almost circular. It is given by its altitude and one of these:
 - sun-synchronous: the inclination comes from the J2 sun-synchronous condition and
   the node from the local time of the descending node (LTDN), or
 - inclined: an explicit inclination and the node at the mission start date, drifted
@@ -31,9 +31,6 @@ evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
 | `raan_deg`         | Node (RAAN) in degrees at the mission start (used when not sun-synchronous)                         | --  |   0.0 |
 | `mission_start`         | Mission start, Julian date (UTC)                         | --  |   2461041.5 |
 | `epoch`         | Date being simulated, Julian date (UTC)                         | --  |   2461041.5 |
-| `semi_major_axis`         | Semi-major axis [m]                         | --  |   6378137.0 + altitude |
-| `inclination`         | Inclination [rad]                         | --  |   ifelse(sun_...ation_deg)) |
-| `raan`         | Node at the simulated date [rad]                         | --  |   ifelse(sun_...t) * 86400) |
 
 ## Connectors
 
@@ -44,7 +41,7 @@ evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
  * `beta` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `flux_ratio` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function MissionOrbit(; name = nothing, var"altitude"=Float64(550000.0), var"eccentricity"=0.001, var"sun_synchronous"=Float64(1), var"ltdn_hours"=10.5, var"inclination_deg"=51.6, var"raan_deg"=Float64(0.0), var"mission_start"=2461041.5, var"epoch"=2461041.5, var"semi_major_axis"=nothing, var"inclination"=nothing, var"raan"=nothing, __overrides = Dict{String, Any}())
+@component function MissionOrbit(; name = nothing, var"altitude"=Float64(550000.0), var"eccentricity"=0.001, var"sun_synchronous"=Float64(1), var"ltdn_hours"=10.5, var"inclination_deg"=51.6, var"raan_deg"=Float64(0.0), var"mission_start"=2461041.5, var"epoch"=2461041.5, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -71,14 +68,6 @@ evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
   haskey(__overrides, "raan_deg") && (raan_deg = pop!(__overrides, "raan_deg"))
   haskey(__overrides, "mission_start") && (mission_start = pop!(__overrides, "mission_start"))
   haskey(__overrides, "epoch") && (epoch = pop!(__overrides, "epoch"))
-  haskey(__overrides, "semi_major_axis") && (semi_major_axis = pop!(__overrides, "semi_major_axis"))
-  haskey(__overrides, "inclination") && (inclination = pop!(__overrides, "inclination"))
-  haskey(__overrides, "raan") && (raan = pop!(__overrides, "raan"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(semi_major_axis) && (semi_major_axis = 6378137.0 + altitude)
-  isnothing(inclination) && (inclination = ifelse(sun_synchronous > 0.5, sun_synchronous_inclination(semi_major_axis, eccentricity), deg2rad(inclination_deg)))
-  isnothing(raan) && (raan = ifelse(sun_synchronous > 0.5, raan_from_ltdn(ltdn_hours, epoch), deg2rad(raan_deg) + raan_drift_rate(semi_major_axis, eccentricity, inclination) * (epoch - mission_start) * 86400))
 
   ### Structural Parameters (functions)
 
@@ -89,6 +78,9 @@ evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
+  append!(__params, @parameters (semi_major_axis::Real), [description = "Semi-major axis [m]", misc = "final"])
+  append!(__params, @parameters (inclination::Real), [description = "Inclination [rad]", misc = "final"])
+  append!(__params, @parameters (raan::Real), [description = "Node at the simulated date [rad]", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -117,17 +109,11 @@ evaluated at any time of year. The geometry is computed by `OrbitEnvironment`
   __local__epoch = epoch
   append!(__params, @parameters (epoch::Real), [description = "Date being simulated, Julian date (UTC)"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, epoch, __local__epoch)
-  __local__semi_major_axis = semi_major_axis
-  append!(__params, @parameters (semi_major_axis::Real), [description = "Semi-major axis [m]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, semi_major_axis, __local__semi_major_axis)
-  __local__inclination = inclination
-  append!(__params, @parameters (inclination::Real), [description = "Inclination [rad]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, inclination, __local__inclination)
-  __local__raan = raan
-  append!(__params, @parameters (raan::Real), [description = "Node at the simulated date [rad]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, raan, __local__raan)
 
   ### Final Parameters (assignments)
+  __bindings[semi_major_axis] = 6378137.0 + altitude
+  __bindings[inclination] = ifelse(sun_synchronous > 0.5, sun_synchronous_inclination(semi_major_axis, eccentricity), deg2rad(inclination_deg))
+  __bindings[raan] = ifelse(sun_synchronous > 0.5, raan_from_ltdn(ltdn_hours, epoch), deg2rad(raan_deg) + raan_drift_rate(semi_major_axis, eccentricity, inclination) * (epoch - mission_start) * 86400)
 
   ### Final Path Parameters
   append!(__vars, @variables (sun_x(t)::Real), [output = true])

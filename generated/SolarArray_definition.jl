@@ -7,8 +7,9 @@
 @doc Markdown.doc"""
    SolarArray(; name, area, packing_factor, efficiency, temperature_coefficient, reference_temperature, inherent_degradation, degradation_per_year, mission_years, solar_constant, absorptivity, __overrides)
 
-Solar array power from an efficiency model, the way arrays are sized at mission level
-(SMAD-style):
+Computes the solar array power with an efficiency model.
+
+This is the way that arrays are sized at mission level (SMAD-style):
 
 P = S · (flux ratio) · (sunlit fraction) · cos θ · A · packing factor · η(T) · I_d · L_d
 

@@ -1,0 +1,109 @@
+"""
+Computes the solar array power with an efficiency model.
+
+This is the way that arrays are sized at mission level (SMAD-style):
+
+P = S · (flux ratio) · (sunlit fraction) · cos θ · A · packing factor · η(T) · I_d · L_d
+
+- η(T) = η_BOL · (1 + temperature coefficient · (T − T_ref)): cell efficiency at the
+  array temperature
+- I_d: inherent losses (wiring, mismatch, assembly, shadowing)
+- L_d = (1 − annual degradation)^years: radiation and cycling life degradation,
+  so `mission_years = 0` is beginning of life (BOL) and the mission duration is
+  end of life (EOL)
+
+Sunlight that is absorbed but not converted to electricity leaves through the `heat`
+port. The panel temperature comes back through the same port.
+"""
+component SolarArray
+  "Cosine of the Sun incidence angle"
+  cos_incidence = RealInput() {^cos_incidence}
+  "Visible fraction of the solar disk"
+  sunlit = RealInput() {^sunlit}
+  "Solar flux relative to 1 AU"
+  flux_ratio = RealInput() {^flux_ratio}
+  "Electrical power at the maximum power point [W]"
+  power = RealOutput() {^power}
+  "Heat exchanged with the panel structure"
+  heat = HeatPort() {^heat}
+  "Array area [m²]"
+  parameter area::Area = 0.6
+  "Fraction of the array area covered by cells"
+  parameter packing_factor::Real = 0.9
+  "Cell efficiency at the reference temperature, beginning of life (triple-junction GaAs)"
+  parameter efficiency::Real = 0.295
+  "Relative change of efficiency per kelvin"
+  parameter temperature_coefficient::Real = -0.0022
+  "Reference temperature of the cell efficiency [K]"
+  parameter reference_temperature::Temperature = 301.15
+  "Inherent losses factor (wiring, mismatch, assembly)"
+  parameter inherent_degradation::Real = 0.9
+  "Power degradation per year in orbit (conservative assumption for triple-junction cells)"
+  parameter degradation_per_year::Real = 0.0275
+  "Years in orbit (0 = beginning of life)"
+  parameter mission_years::Real = 0.0
+  "Solar constant at 1 AU [W/m²]"
+  parameter solar_constant::Real = 1361.0
+  "Solar absorptivity of the array front face"
+  parameter absorptivity::Real = 0.92
+  "Incident solar irradiance on the array plane [W/m²]"
+  variable irradiance::Real
+  "Cell efficiency including temperature and degradation effects"
+  variable effective_efficiency::Real
+  "Solar power absorbed by the array front face [W]"
+  variable absorbed::Power
+relations
+  irradiance = solar_constant * flux_ratio * sunlit * cos_incidence
+  effective_efficiency = max(efficiency * (1 + temperature_coefficient * (heat.T - reference_temperature)), 0.0) * inherent_degradation * (1 - degradation_per_year) ^ mission_years
+  power = irradiance * area * packing_factor * effective_efficiency
+  absorbed = absorptivity * irradiance * area
+  heat.Q_flow = power - absorbed
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/SolarArray.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
+  },
+  "_links": {
+    "cos_incidence": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 150, "x2": 50, "y2": 250},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 150, "x2": 100, "y2": 250, "rot": 0}
+        }
+      }
+    },
+    "sunlit": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 650, "x2": 100, "y2": 750, "rot": 0}
+        }
+      }
+    },
+    "flux_ratio": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 400, "x2": 50, "y2": 500},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 400, "x2": 100, "y2": 500, "rot": 0}
+        }
+      }
+    },
+    "power": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 450, "x2": 1000, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "heat": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050},
+          "diagram": {"iconName": "default", "x1": 450, "y1": 900, "x2": 550, "y2": 1000, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

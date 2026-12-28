@@ -6,6 +6,11 @@
 
 @doc Markdown.doc"""
    SolarPanel(; name, __overrides)
+
+Represents a solar panel in orbit with a photovoltaic module and a peak-power converter.
+
+The sensor gives the irradiance and the temperature along the orbit in
+`src/analysis/orbit_analysis.jl`.
 """
 @component function SolarPanel(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -54,9 +59,9 @@
   # Subcomponent cell of type SatellitePowerMission.PVCell
   __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
   push!(__systems, @named cell = SatellitePowerMission.PVCell(; __overrides = __sub_cell_overrides))
-  # Subcomponent converter of type SatellitePowerMission.DCDC_MPPT
+  # Subcomponent converter of type SatellitePowerMission.MPPTConverter
   __sub_converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
-  push!(__systems, @named converter = SatellitePowerMission.DCDC_MPPT(; __overrides = __sub_converter_overrides))
+  push!(__systems, @named converter = SatellitePowerMission.MPPTConverter(; __overrides = __sub_converter_overrides))
   # Subcomponent i of type ElectricalComponents.Analog.Sensors.CurrentSensor
   __sub_i_overrides = __pop_subcomponent_overrides!(__overrides, "i")
   push!(__systems, @named i = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = __sub_i_overrides))

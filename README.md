@@ -2,36 +2,75 @@
 
 <img src="./assets/icon.svg" width="96" align="right"/>
 
-A small satellite watches the Earth from a 550 km orbit. It makes its own power in sunlight and
-lives on its battery for about 35 minutes of every orbit. It already has a camera. Now a customer
-wants to add a 25 W payload that works day and night. **Can the satellite carry it for five years, and if not, what has to change?**
+<!-- story:start sources=5f3d4dfdddc6 body=0c71f8788a4a - generated from deck/deck.json; edit that and build the deck again -->
+**Satellite Power System: Effect of an Added Payload.** One Dyad model of the orbit, the solar array, the heat and the battery.
 
-This demo answers that with one [Dyad](https://help.juliahub.com/dyad/dev) model that joins the
-orbit to the solar array, its temperature, the battery and the loads.
+## Problem
 
-![The MissionExplorer pane: sliders for the design, a scorecard of requirements, and plots of battery charge and power](docs/images/explorer.png)
+A satellite with a camera must also supply a new 25 W payload, day and night, for 5 years. In shadow, the battery supplies all loads. In sunlight, the array must supply the loads and fill the battery. Larger parts add mass.
 
-*The `MissionExplorer` analysis with the payload added: the satellite no longer meets every requirement.*
+`E_use = P_load · t_shadow / η`
 
-At the end of the mission, in the worst season. The battery values are the worst of 30 orbits, and the
-value for the existing camera is for the last five:
+E_use is the battery energy used in one orbit, P_load the load in shadow, t_shadow the time in shadow and η the discharge efficiency.
 
-| Change | Most battery used in one orbit (limit 30 %) | Lowest recharge (limit 98 %) | Existing camera, work done | Result |
-|---|---|---|---|---|
-| None | 38 % | 77 % | 87 % | fails: the battery runs down, and the satellite switches off the camera and the new payload |
-| Bigger battery, 160 → 300 Wh | 21 % | 66 % | 93 % | fails the same way, only later |
-| Bigger array, 0.6 → 0.8 m² | 38 % | 100 % | 100 % | fails |
-| Both: battery 230 Wh and array 0.7 m² | 27 % | 100 % | 100 % | **works**, +0.9 kg |
+**Significance**
 
-The pane simulates three orbits, so it shows 43.5 % for the first row: the total fall from a full
-battery, not the use in one orbit. In a longer run the first row settles at about 35 % in each orbit,
-because the battery no longer fills and the camera is switched off for part of the time.
+- **Battery life.** A deeper discharge in each orbit decreases the life of the battery.
+- **Energy balance.** If the array does not fill the battery, the charge decreases in each orbit until the payloads switch off.
+- **Mass.** A larger battery and a larger array add mass to a satellite with a fixed mass limit.
 
-The 0.9 kg uses some of the reserve in the array. The first array was 29 % larger than the smallest one
-that works, and the new array is 11 % larger. Keeping 29 % costs about 1.2 kg.
+**Requirement:** After 5 years, in the worst season, each orbit uses 30% of the battery or less and fills the battery to 98% or more. The existing camera does 99% or more of its work.
 
-Over payloads from 0 to 60 W, the lightest design that works gets about 0.4 kg heavier for each extra 10 W.
-All masses use assumed unit masses.
+## Model and analyses
+
+**Satellite with payload.** A typical Earth observation satellite at 550 km. The new payload connects to the power bus.
+
+![Satellite with payload diagram](media/diagrams/sat.png)
+
+**Satellite with night camera.** The same satellite with a different payload: a 40 W camera that operates only in shadow.
+
+![Satellite with night camera diagram](media/diagrams/night.png)
+
+1. **Power balance:** Five designs after 5 years, in the worst season, for 30 orbits.
+2. **Design study:** 440 designs, for payloads from 0 W to 60 W.
+3. **Night camera:** The effect of new physics in the model.
+4. **Time in shadow:** Comparison with an open-source library on 25 dates.
+
+## Live demonstration
+
+Paste this request into the Dyad Agent:
+
+> Add a NightCamera component to SatellitePowerSystem as night_camera, and place it on the diagram. The camera uses 40 W, but only in shadow. It does not switch off when the battery is low. Connect it to the power bus and to the sunlight signal. Add a component test. Compile the project, run the component tests, and run the analysis MissionExplorer.
+
+**Before.** No new payload. The limit is met.
+
+**After.** Saved result from Claude Code: bus.power = power * (1 - sunlit). With 250 Wh: 29%.
+
+## Verification
+
+The time in shadow agrees with a separate library.
+
+| Result | Value |
+|---|---|
+| Largest difference, 25 dates | 0.5 % |
+| Largest difference in one orbit | 9 s |
+
+**Reference:** SatelliteAnalysis, an open-source library that uses a published NASA method (TP-3547). Both use the same orbit and Sun position.
+
+**Limits:** No measured data for the power, the temperature or the battery. The values for ageing, efficiency and mass are assumptions.
+
+## Conclusion
+
+**The satellite can supply the 25 W payload with a 230 Wh battery and a 0.7 m² array.**
+
+| Result | Value |
+|---|---|
+| Battery used in one orbit, after 5 years, in the worst season (limit 30%) | 27 % |
+| Added battery and array mass, from assumed unit masses | 0.9 kg |
+| More mass for each 10 W, between the lightest designs that pass | 0.4 kg |
+
+Each orbit fills the battery again, and the existing camera does all its work. A larger battery alone does not fill again. A larger array alone uses 38% of the battery. The array is 11% larger than the minimum. It was 29% larger before. No flight data checks this prediction.
+<!-- story:end -->
 
 ## Getting started
 
@@ -55,23 +94,39 @@ To add a payload to the model yourself, open the `SatellitePowerSystem` diagram,
 `HostedPayload` block and connect its `bus` to the `bus` of `pcu`. Then run `MissionExplorer` again,
 with its **Hosted payload** slider at 0 W, because the block already draws its own 25 W.
 
-## Change the physics with an AI agent
+![The MissionExplorer pane: sliders for the design, a scorecard of requirements, and plots of battery charge and power](docs/images/explorer.png)
 
-Paste this into the Dyad Agent, or any coding agent that can run the Dyad compiler:
+*The `MissionExplorer` analysis with the payload added: the satellite no longer meets every requirement.*
 
-```text
-Add a NightCamera component to SatellitePowerSystem as night_camera, and place it on the diagram.
-The camera uses 40 W, but only in shadow.
-It does not switch off when the battery is low.
-Connect it to the power bus and to the sunlight signal.
-Add a component test.
-Compile the project, run the component tests, and run the analysis MissionExplorer.
-```
+## The designs compared
 
-Review the new equation, then run `MissionExplorer` again. The satellite now uses about 46 % of its
-battery in one orbit. A 250 Wh battery is enough to meet every requirement. This payload does not need a
-bigger array, because it works only in shadow. The pinned mission tests will fail after this change,
-because they describe the satellite without the camera.
+These are the numbers behind the conclusion, at the end of the mission in the worst season. The battery
+values are the worst of 30 orbits, and the value for the existing camera is for the last five:
+
+| Change | Most battery used in one orbit (limit 30 %) | Lowest recharge (limit 98 %) | Existing camera, work done | Result |
+|---|---|---|---|---|
+| None | 38 % | 77 % | 87 % | fails: the battery runs down, and the satellite switches off the camera and the new payload |
+| Bigger battery, 160 → 300 Wh | 21 % | 66 % | 93 % | fails the same way, only later |
+| Bigger array, 0.6 → 0.8 m² | 38 % | 100 % | 100 % | fails |
+| Both: battery 230 Wh and array 0.7 m² | 27 % | 100 % | 100 % | **works**, +0.9 kg |
+
+The pane simulates three orbits, so it shows 43.5 % for the first row: the total fall from a full
+battery, not the use in one orbit. In a longer run the first row settles at about 35 % in each orbit,
+because the battery no longer fills and the camera is switched off for part of the time.
+
+The 0.9 kg uses some of the reserve in the array. The first array was 29 % larger than the smallest one
+that works, and the new array is 11 % larger. Keeping 29 % costs about 1.2 kg.
+
+Over payloads from 0 to 60 W, the lightest design that works gets about 0.4 kg heavier for each extra 10 W.
+All masses use assumed unit masses.
+
+## After the night camera change
+
+The request in [Live demonstration](#live-demonstration) also works with other coding agents that can run
+the Dyad compiler. Review the new equation, then run `MissionExplorer` again. The satellite now uses about
+46 % of its battery in one orbit. A 250 Wh battery is enough to meet every requirement. This payload does
+not need a bigger array, because it works only in shadow. The pinned mission tests will fail after this
+change, because they describe the satellite without the camera.
 
 ## The mission
 
@@ -98,8 +153,6 @@ Checked at the worst-case seasons of the year (longest eclipse, extreme beta ang
 
 ## The model
 
-![Dyad diagram of the satellite: orbit, pointing, array, thermal model, power control unit, battery, loads and the customer's payload](assets/satellite_with_hosted_payload.png)
-
 `SatellitePowerSystem` composes:
 
 - `MissionOrbit`: orbit parameters a mission engineer sets (altitude, sun-synchronous or not, local time of the node, inclination, mission start). Inclination and node are derived through SatelliteToolbox functions in parameter bindings.
@@ -114,14 +167,14 @@ The battery, the power control unit and every load join a **power bus** (`PowerB
 
 Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in a fraction of a second.
 
-Other analyses to run: `ReferenceMissionTransient` (new satellite), `ReferenceMissionEndOfLife`
-(5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with
+Other analyses to run: `ReferenceMissionTransient` (new satellite), `ReferenceMissionEndOfLifeTransient`
+(5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLifeTransient` (the same day with
 the 25 W payload).
 
 ## What the model leaves out
 
-- **No flight or test data.** There is no measured power, temperature or battery charge for this satellite. The time in shadow agrees with [SatelliteAnalysis](https://github.com/JuliaSpace/SatelliteAnalysis.jl) within 0.5 % on 25 dates of the first year. Both use the same orbit and Sun position, but separate shadow calculations.
-- **Assumed ageing:** 2.75 % per year for the array and 4.4 % per year for the battery. Use your own cell data.
+- **No flight or test data.** There is no measured power, temperature or battery charge for this satellite. The shadow comparison uses [SatelliteAnalysis](https://github.com/JuliaSpace/SatelliteAnalysis.jl).
+- **Assumed aging:** 2.75 % per year for the array and 4.4 % per year for the battery. Use your own cell data.
 - **Assumed masses.** The 2 kg array drive can decide which array type is lightest.
 - **Average payload power.** The model uses 90 W × 35 % duty, not the 90 W pulses.
 - **Body-mounted panels:** Earth heat on the front face is not included. The model also assumes that the array always delivers its maximum power, which makes a panel cooler than one with a full battery and unused power.
@@ -189,9 +242,9 @@ webinar. The code as shown there is in
 [SpacePowerWorkshop.jl](https://github.com/DyadLang/SpacePowerWorkshop.jl).
 
 - **TempSensor**: Thermal model accounting for solar irradiance and orbital conditions
-- **PVCell**: Photovoltaic cell with nonlinear I-V characteristics
+- **PVCell**: Photovoltaic cell with nonlinear I-V characteristics. `PVCellFixedTemperature` is the version that `PVCellValidation` compares with published curves
 - **SolarPanel**: Complete solar panel system with integrated MPPT
-- **DCDC_MPPT**: DC-DC converter with Maximum Power Point Tracking
+- **MPPTConverter**: DC-DC converter with Maximum Power Point Tracking
 - **SolarPanelSimple**: Simplified solar panel model for quick simulations
 
 `scripts/demo.jl` runs them. `scripts/visualization/` has a 3D dashboard of the orbit and the power.
@@ -199,7 +252,7 @@ webinar. The code as shown there is in
 ## Working on this demo
 
 ```
-dyad/                       Dyad source: orbit, power system, tests, analyses
+dyad/                       Dyad source, one file for each component, test and analysis
 generated/                  written by the Dyad compiler; do not edit
 src/mission/                requirements, sizing, trades, constellations
 src/explorer/               the MissionExplorer pane

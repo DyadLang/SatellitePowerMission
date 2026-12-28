@@ -31,7 +31,7 @@ Plots.plot(sol1.t[1:86400], sol1[temp.G_eff][1:86400],
 @mtkbuild validation_test = PVCellValidation() 
 
 # T = 75°C
-prob2 = ODEProblem(validation_test, [validation_test.cell.ΔT => 48], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
+prob2 = ODEProblem(validation_test, [validation_test.cell.delta_T => 48], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
 sol2 = solve(prob2; dtmax=0.001)
 plot(sol2[validation_test.vref.V][1:7717], sol2[-validation_test.i.i][1:7717];
     xlabel="V", ylabel="I", label="75°C",
@@ -40,17 +40,17 @@ plot(sol2[validation_test.vref.V][1:7717], sol2[-validation_test.i.i][1:7717];
     size=(800,600))
 
 # T = 50°C
-sol3 = solve(remake(prob2; p=[validation_test.cell.ΔT => 23]); dtmax=0.001)
+sol3 = solve(remake(prob2; p=[validation_test.cell.delta_T => 23]); dtmax=0.001)
 plot!(sol3[validation_test.vref.V][1:8595], sol3[-validation_test.i.i][1:8595], label="50°C", linewidth=3)
 
 # T = 25°C
-sol4 = solve(remake(prob2; p=[validation_test.cell.ΔT => -2]); dtmax=0.001)
+sol4 = solve(remake(prob2; p=[validation_test.cell.delta_T => -2]); dtmax=0.001)
 plot!(sol4[validation_test.vref.V][1:9472], sol4[-validation_test.i.i][1:9472], label="25°C", linewidth=3)
 
 ################ 3. Solar Panel Simulation ################
 
 @mtkbuild panel = SolarPanel()
-prob5 = ODEProblem(panel, [panel.converter.β => -28, panel.converter.stored_energy => 1], (0.0, SatellitePowerMission.end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
+prob5 = ODEProblem(panel, [panel.converter.beta => -28, panel.converter.stored_energy => 1], (0.0, SatellitePowerMission.end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
 sol5 = solve(prob5; dtmax=0.001)
 
 ##### Day 1 plots #####

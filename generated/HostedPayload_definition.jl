@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    HostedPayload(; name, power, shed_soc, shed_band, __overrides)
 
-A customer's payload hosted on the satellite: constant power, day and night.
+Represents a customer's payload that uses constant power, day and night.
 
 Connect it to the power bus with one wire. It is shed below `shed_soc`, like the
 satellite's own payload.
@@ -22,7 +22,7 @@ satellite's own payload.
 
 ## Connectors
 
- * `bus` - Connection point on the spacecraft power bus.
+ * `bus` - Connects a unit to the spacecraft power bus.
 
 Anything that uses or stores power joins the bus with one wire. The flows at a
 junction add up to zero, so the power control unit always sees the total load, no

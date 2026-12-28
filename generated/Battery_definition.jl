@@ -5,10 +5,9 @@
 
 
 @doc Markdown.doc"""
-   Battery(; name, capacity, fade_per_year, mission_years, charge_efficiency, discharge_efficiency, initial_soc, remaining_capacity, __overrides)
+   Battery(; name, capacity, fade_per_year, mission_years, charge_efficiency, discharge_efficiency, initial_soc, __overrides)
 
-Battery as an energy store with a state of charge and separate charge and discharge
-efficiencies.
+Stores energy with separate charge and discharge efficiencies.
 
 Capacity fades with time in orbit: remaining capacity = capacity · (1 − fade)^years.
 The default leaves about 80 % after 5 years, the usual end-of-life definition for
@@ -24,11 +23,10 @@ Li-ion cells. It is an assumption, not data for a specific cell.
 | `charge_efficiency`         | Charge efficiency                         | --  |   0.95 |
 | `discharge_efficiency`         | Discharge efficiency                         | --  |   0.95 |
 | `initial_soc`         | Initial state of charge                         | --  |   1.0 |
-| `remaining_capacity`         | Usable capacity at this age [Wh]                         | --  |   capacity * ...ssion_years |
 
 ## Connectors
 
- * `terminal` - Connection point on the spacecraft power bus.
+ * `terminal` - Connects a unit to the spacecraft power bus.
 
 Anything that uses or stores power joins the bus with one wire. The flows at a
 junction add up to zero, so the power control unit always sees the total load, no
@@ -45,7 +43,7 @@ The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@re
 | `energy`         | Stored energy [J]                         | J  |
 | `soc`         | State of charge (0–1)                         | --  |
 """
-@component function Battery(; name = nothing, var"capacity"=Float64(160.0), var"fade_per_year"=0.044, var"mission_years"=Float64(0.0), var"charge_efficiency"=0.95, var"discharge_efficiency"=0.95, var"initial_soc"=Float64(1.0), var"remaining_capacity"=nothing, __overrides = Dict{String, Any}())
+@component function Battery(; name = nothing, var"capacity"=Float64(160.0), var"fade_per_year"=0.044, var"mission_years"=Float64(0.0), var"charge_efficiency"=0.95, var"discharge_efficiency"=0.95, var"initial_soc"=Float64(1.0), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -70,10 +68,6 @@ The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@re
   haskey(__overrides, "charge_efficiency") && (charge_efficiency = pop!(__overrides, "charge_efficiency"))
   haskey(__overrides, "discharge_efficiency") && (discharge_efficiency = pop!(__overrides, "discharge_efficiency"))
   haskey(__overrides, "initial_soc") && (initial_soc = pop!(__overrides, "initial_soc"))
-  haskey(__overrides, "remaining_capacity") && (remaining_capacity = pop!(__overrides, "remaining_capacity"))
-
-  ### Deferred keyword defaults (defaults referencing other keyword arguments)
-  isnothing(remaining_capacity) && (remaining_capacity = capacity * (1 - fade_per_year) ^ mission_years)
 
   ### Structural Parameters (functions)
 
@@ -84,6 +78,7 @@ The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@re
   ### Path Parameters (non-final)
 
   ### Final Parameters (declarations)
+  append!(__params, @parameters (remaining_capacity::Real), [description = "Usable capacity at this age [Wh]", misc = "final"])
 
   ### Deferred assignment (default values that depend on final parameters)
 
@@ -106,11 +101,9 @@ The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@re
   __local__initial_soc = initial_soc
   append!(__params, @parameters (initial_soc::Real), [description = "Initial state of charge"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, initial_soc, __local__initial_soc)
-  __local__remaining_capacity = remaining_capacity
-  append!(__params, @parameters (remaining_capacity::Real), [description = "Usable capacity at this age [Wh]"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, remaining_capacity, __local__remaining_capacity)
 
   ### Final Parameters (assignments)
+  __bindings[remaining_capacity] = capacity * (1 - fade_per_year) ^ mission_years
 
   ### Final Path Parameters
 

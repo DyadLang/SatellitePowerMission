@@ -5,7 +5,7 @@
 
 
 using DyadInterface
-using SatellitePowerMission: AbstractMissionExplorerAnalysisSpec, MissionExplorerAnalysisSpec
+using SatellitePowerMission: AbstractPartialMissionExplorerAnalysisSpec, PartialMissionExplorerAnalysisSpec
 @component function MissionExplorer__System(; name = nothing, var"port"=8322, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
@@ -77,12 +77,12 @@ using SatellitePowerMission: AbstractMissionExplorerAnalysisSpec, MissionExplore
 end
 export MissionExplorer__System
 
-@kwdef struct MissionExplorer__Spec <: AbstractMissionExplorerAnalysisSpec
+@kwdef struct MissionExplorer__Spec <: AbstractPartialMissionExplorerAnalysisSpec
   name::Symbol = :MissionExplorer
   __overrides::Dict{SymbolicT, SymbolicT} = Dict{SymbolicT, SymbolicT}()
   # Port the page is served on, to this computer only
   var"port"::Int = 8322
-  # The reference satellite with a customer's payload on board: the result of the live edit.
+  # Represents the reference satellite with a customer's payload on board.
   # 
   # One new block and one new wire. Everything else is inherited from
   # `SatellitePowerSystem`.
@@ -96,7 +96,7 @@ function __dyad_base_analysis_spec(spec::MissionExplorer__Spec)
   push!(overrides, no_namespace_model.hosted_power => 0.0)
   push!(overrides, no_namespace_model.mission_years => 5.0)
   merge!(overrides, spec.__overrides)
-  MissionExplorerAnalysisSpec(;
+  PartialMissionExplorerAnalysisSpec(;
     name=spec.name, overrides, __system=spec.__system, var"port"=spec.var"port", var"model"=spec.var"model"
   )
 end

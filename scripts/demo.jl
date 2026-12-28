@@ -40,7 +40,7 @@ fig
 # Here, we'll take a slightly different approach to solving the model.
 # Let's only construct it once, and use the `remake` function to re-create
 # the problem with different parameters.
-prob = ODEProblem(validation_test, [validation_test.cell.ΔT => 48], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
+prob = ODEProblem(validation_test, [validation_test.cell.delta_T => 48], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
 sol = solve(prob; dtmax=0.001)
 # Now, let's plot the results:
 f, a, p = plot(
@@ -53,10 +53,10 @@ f, a, p = plot(
 # Note that this is **much** faster than re-creating the component with a
 # different parameter value, since we don't have to re-compile the model.
 using ModelingToolkit: remake
-@time sol2 = solve(remake(prob; p = [validation_test.cell.ΔT => 23]); dtmax=0.001)
+@time sol2 = solve(remake(prob; p = [validation_test.cell.delta_T => 23]); dtmax=0.001)
 plot!(a, sol2; idxs = (validation_test.vref.V, -validation_test.i.i), tspan = (0, sol2.t[8595]), label = "50°C", color = Cycled(2))
 f
-@time sol3 = solve(remake(prob; p = [validation_test.cell.ΔT => -2]); dtmax=0.001)
+@time sol3 = solve(remake(prob; p = [validation_test.cell.delta_T => -2]); dtmax=0.001)
 plot!(a, sol3; idxs = (validation_test.vref.V, -validation_test.i.i), tspan = (0, sol3.t[9572]), label = "25°C", color = Cycled(3))
 axislegend(a; position = :lb)
 f
@@ -67,7 +67,7 @@ f
 # construct it with the `@mtkbuild` macro.
 
 @time @mtkbuild panel = SolarPanel()
-prob = ODEProblem(panel, [panel.converter.β => -28, panel.converter.stored_energy => 1], (0.0, SatellitePowerMission.end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
+prob = ODEProblem(panel, [panel.converter.beta => -28, panel.converter.stored_energy => 1], (0.0, SatellitePowerMission.end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
 sol = solve(prob; dtmax=0.001)
 # Finally we can plot this too:
 f, a1, p1 = plot(sol; idxs = panel.cell.Im.I * panel.cell.V.v, tspan = (0, sol.t[1650]))

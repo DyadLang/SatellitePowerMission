@@ -1,0 +1,117 @@
+"""
+Computes the orbit and Sun environment of a satellite with SatelliteToolbox.jl.
+
+The satellite is propagated with SatelliteToolbox's J2 analytical propagator from
+mean Keplerian elements, and the Sun with its Astronomical-Almanac ephemeris, both
+in the mean-of-date frame. Earth's shadow uses a conical model with penumbra, so
+`sunlit` changes continuously through eclipse entry and exit.
+
+All Sun directions are unit vectors in the satellite's local orbital frame (LVLH):
+`x` along-track (about the velocity direction), `y` along the negative orbit normal,
+`z` towards nadir.
+
+Implemented in Julia (`dyad/orbit_environment.jl`); the propagator is rebuilt from
+the parameters whenever they change, so orbits can be swept without recompiling.
+"""
+external component OrbitEnvironment
+  "Sun unit vector, along-track component (LVLH x)"
+  sun_x = RealOutput() {^sun_x}
+  "Sun unit vector, negative orbit-normal component (LVLH y)"
+  sun_y = RealOutput() {^sun_y}
+  "Sun unit vector, nadir component (LVLH z)"
+  sun_z = RealOutput() {^sun_z}
+  "Visible fraction of the solar disk: 1 in full Sun, 0 in umbra"
+  sunlit = RealOutput() {^sunlit}
+  "Beta angle, between the orbit plane and the Sun direction [rad]"
+  beta = RealOutput() {^beta}
+  "Solar flux relative to its value at 1 AU"
+  flux_ratio = RealOutput() {^flux_ratio}
+  "Altitude above the Earth's equatorial radius [m]"
+  altitude = RealOutput() {^altitude}
+  "Cosine of the angle between nadir and the Sun direction"
+  nadir_sun_cos = RealOutput() {^nadir_sun_cos}
+  "Semi-major axis [m]"
+  parameter semi_major_axis::Real = 6928137.0
+  "Eccentricity"
+  parameter eccentricity::Real = 0.001
+  "Inclination [rad]"
+  parameter inclination::Real = 1.7034
+  "Right ascension of the ascending node at epoch [rad]"
+  parameter raan::Real = 0.0
+  "Argument of perigee [rad]"
+  parameter arg_perigee::Real = 0.0
+  "True anomaly at epoch [rad]"
+  parameter true_anomaly::Real = 0.0
+  "Epoch as a Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+relations
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/OrbitEnvironment.svg"}},
+  "_links": {
+    "sun_x": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 50, "x2": 1050, "y2": 150},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 50, "x2": 1000, "y2": 150, "rot": 0}
+        }
+      }
+    },
+    "sun_y": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 164, "x2": 1050, "y2": 264},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 164, "x2": 1000, "y2": 264, "rot": 0}
+        }
+      }
+    },
+    "sun_z": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 279, "x2": 1050, "y2": 379},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 279, "x2": 1000, "y2": 379, "rot": 0}
+        }
+      }
+    },
+    "sunlit": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 507, "x2": 1050, "y2": 607},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 507, "x2": 1000, "y2": 607, "rot": 0}
+        }
+      }
+    },
+    "beta": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 621, "x2": 1050, "y2": 721},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 621, "x2": 1000, "y2": 721, "rot": 0}
+        }
+      }
+    },
+    "flux_ratio": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 393, "x2": 1050, "y2": 493},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 393, "x2": 1000, "y2": 493, "rot": 0}
+        }
+      }
+    },
+    "altitude": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 736, "x2": 1050, "y2": 836},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 736, "x2": 1000, "y2": 836, "rot": 0}
+        }
+      }
+    },
+    "nadir_sun_cos": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 850, "x2": 1050, "y2": 950},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 850, "x2": 1000, "y2": 950, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

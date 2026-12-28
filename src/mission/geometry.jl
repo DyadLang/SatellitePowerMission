@@ -12,7 +12,7 @@ start from `raan_deg` at mission start and drift with J2.
 function orbit_elements(d::MissionDesign; day = 0.0, eccentricity = 0.001)
     jd0 = julian_date(d.mission_start)
     jd = jd0 + day
-    a = EARTH_RADIUS + 1e3 * d.altitude_km
+    a = EARTH_RADIUS + 1.0e3 * d.altitude_km
     if d.sun_synchronous
         i = sun_synchronous_inclination(a, eccentricity)
         Ω = raan_from_ltdn(d.ltdn_hours, jd)
@@ -20,7 +20,7 @@ function orbit_elements(d::MissionDesign; day = 0.0, eccentricity = 0.001)
         i = deg2rad(d.inclination_deg)
         Ω = deg2rad(d.raan_deg) + raan_drift_rate(a, eccentricity, i) * day * 86400
     end
-    KeplerianElements(jd, a, eccentricity, i, mod2pi(Ω), 0.0, 0.0)
+    return KeplerianElements(jd, a, eccentricity, i, mod2pi(Ω), 0.0, 0.0)
 end
 
 """
@@ -43,5 +43,5 @@ function orbit_track(d::MissionDesign; day = 0.0, n = 240)
         sunlit[k] = shadow_fraction(position[k], sun_position_mod(orb.t + t / 86400))
     end
     s = sun_position_mod(orb.t)
-    (; times = collect(times), position, sunlit, sun = s / norm(s))
+    return (; times = collect(times), position, sunlit, sun = s / norm(s))
 end

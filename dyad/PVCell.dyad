@@ -1,149 +1,152 @@
-# Photovoltaic cell model floating in space
-component PVCell 
+"""
+Represents a photovoltaic module with a single-diode model.
 
-    parameter Rs::Real=0.221
-    parameter Rp::Real=415.405
-    parameter T::Real = 300.15
-    parameter Gn::Real = 1000
-    parameter ipv_n::Real = 8.214
-    parameter Ki::Real = 0.0032
-    parameter a::Real = 1.3
-    parameter Ns::Real = 54
-    parameter Vocn::Real=32.9
-    parameter Iscn::Real=8.21
-    parameter Kv::Real = -0.123
-    parameter k::Real = 1.380649e-23
-    parameter q::Real = 1.602176634e-19
-
-    p = Pin() {^p}
-    n = Pin() {^n}
-    V = ElectricalComponents.Analog.Sensors.VoltageSensor() {^V}
-    Im = ElectricalComponents.Analog.Sources.CurrentSource() {^Im}
-
-    T_reading = RealInput() {^T_reading}
-    G = RealInput() {^G}
-    variable ΔT::Real
-
-    variable ipv::Real
-    variable i0::Real
-    variable rolloff::Real
-    variable over_v::Real
-    
-    Vt = RealOutput() {^Vt}
- 
+The irradiance and the temperature are inputs. The output `Vt` is the thermal voltage, which the
+peak-power tracker needs. `delta_T` is the nominal temperature minus the temperature input.
+"""
+component PVCell
+  "Positive terminal"
+  p = Pin() {^p}
+  "Negative terminal"
+  n = Pin() {^n}
+  "Cell temperature [K]"
+  T_reading = RealInput() {^T_reading}
+  "Irradiance on the cell [W/m²]"
+  G = RealInput() {^G}
+  "Thermal voltage of the cells in series [V]"
+  Vt = RealOutput() {^Vt}
+  "Voltage across the cell"
+  V = ElectricalComponents.Analog.Sensors.VoltageSensor() {^V}
+  "Current from the cell equation"
+  Im = ElectricalComponents.Analog.Sources.CurrentSource() {^Im}
+  "Series resistance [ohm]"
+  parameter Rs::Real = 0.221
+  "Parallel resistance [ohm]"
+  parameter Rp::Real = 415.405
+  "Nominal cell temperature [K]"
+  parameter T::Real = 300.15
+  "Nominal irradiance [W/m²]"
+  parameter Gn::Real = 1000
+  "Light-generated current at nominal conditions [A]"
+  parameter ipv_n::Real = 8.214
+  "Temperature coefficient of the short-circuit current [A/K]"
+  parameter Ki::Real = 0.0032
+  "Diode ideality factor"
+  parameter a::Real = 1.3
+  "Number of cells in series"
+  parameter Ns::Real = 54
+  "Nominal open-circuit voltage [V]"
+  parameter V_ocn::Real = 32.9
+  "Nominal short-circuit current [A]"
+  parameter I_scn::Real = 8.21
+  "Temperature coefficient of the open-circuit voltage [V/K]"
+  parameter Kv::Real = -0.123
+  "Boltzmann constant [J/K]"
+  parameter k::Real = 1.380649e-23
+  "Elementary charge [C]"
+  parameter q::Real = 1.602176634e-19
+  "Nominal temperature minus cell temperature [K]"
+  variable delta_T::Real
+  "Light-generated current [A]"
+  variable ipv::Real
+  "Diode saturation current [A]"
+  variable i0::Real
+  "Exponential term of the diode equation"
+  variable rolloff::Real
+  "Smooth limit that stops the current above the open-circuit voltage (0 to 1)"
+  variable over_v::Real
 relations
-    connect(Im.n, p, V.p) {^pv1}
-    connect(V.n, Im.p, n) {^pv2}
-
-    ΔT = T - T_reading
-    ipv = G/Gn * (ipv_n + Ki * ΔT)
-    Vt = Ns * (T + ΔT) * k/q
-    i0 = (Iscn + Ki * ΔT)/(exp((Vocn + Kv * ΔT)/(a*Vt)) - 1)
-    rolloff = (exp((V.v + Rs * Im.i) / (Vt * a)) - 1)
-
-    Im.I = max(ipv - i0 * rolloff - (V.v + Rs*Im.I)/Rp, 0)*(1 - over_v)
-    over_v = (tanh(2*(V.v - Vocn)) + 1) / 2
+  connect(Im.n, p, V.p) {^id8}
+  connect(V.n, Im.p, n) {^id9}
+  delta_T = T - T_reading
+  ipv = G / Gn * (ipv_n + Ki * delta_T)
+  Vt = Ns * (T + delta_T) * k / q
+  i0 = (I_scn + Ki * delta_T) / (exp((V_ocn + Kv * delta_T) / (a * Vt)) - 1)
+  rolloff = (exp((V.v + Rs * Im.i) / (Vt * a)) - 1)
+  Im.I = max(ipv - i0 * rolloff - (V.v + Rs * Im.I) / Rp, 0) * (1 - over_v)
+  over_v = (tanh(2 * (V.v - V_ocn)) + 1) / 2
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://SatellitePowerMission/PVCell.svg"},
-    "labels": []
+    "labels": [{"label": "$(instance)", "x": 200, "y": 1100, "rot": 0}]
   },
   "_links": {
-    "p": {"Dyad": {"placement": {"icon": {"iconName": "pos", "x1": 450, "y1": -50, "x2": 550, "y2": 50}}}},
-    "n": {"Dyad": {"placement": {"icon": {"iconName": "neg", "x1": 450, "y1": 950, "x2": 550, "y2": 1050}}}},
-    "G": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 250, "x2": 50, "y2": 350}}}},
-    "T_reading": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750}}}},
-    "Vt": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}},
-    "Im": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 350, "y1": 400, "x2": 500, "y2": 550, "rot": -90}}}},
-    "V": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 600, "y1": 400, "x2": 750, "y2": 550, "rot": 90}}}},
-    "pv1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 425, "y": 250}], "E": -1}, {"S": -1, "E": 2}, {"S": 3, "M": [{"x": 675, "y": 250}], "E": -1}], "junctions": [{"x": 500, "y": 250}], "renderStyle": "standard"}},
-    "pv2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 675, "y": 700}], "E": -1}, {"S": 2, "M": [{"x": 425, "y": 700}], "E": -1}, {"S": -1, "E": 3}], "junctions": [{"x": 500, "y": 700}], "renderStyle": "standard"}}
-  }
-}
-end
-
-component PVCell_validate 
-
-    parameter Rs::Real=0.221
-    parameter Rp::Real=415.405
-    parameter T::Real = 300.15
-    parameter Gn::Real = 1000
-    parameter G::Real = 1000
-    parameter ipv_n::Real = 8.214
-    parameter Ki::Real = 0.0032
-    parameter ΔT::Real 
-    parameter a::Real = 1.3
-    parameter Ns::Real = 54
-    parameter Vocn::Real=32.9
-    parameter Iscn::Real=8.21
-    parameter Kv::Real = -0.123
-    parameter k::Real = 1.380649e-23
-    parameter q::Real = 1.602176634e-19
-
-    p = Pin() {^p}
-    n = Pin() {^n}
-    V = ElectricalComponents.Analog.Sensors.VoltageSensor() {^V}
-    Im = ElectricalComponents.Analog.Sources.CurrentSource() {^Im}
-
-    variable ipv::Real
-    variable i0::Real
-    variable rolloff::Real
-    variable over_v::Real
-    
-    Vt = RealOutput() {^Vt}
-
-relations
-    connect(Im.n, p, V.p) {^pv1}
-    connect(V.n, Im.p, n) {^pv2}
-
-    ipv = G/Gn * (ipv_n + Ki * ΔT)
-    Vt = Ns * (T + ΔT) * k/q
-    i0 = (Iscn + Ki * ΔT)/(exp((Vocn + Kv * ΔT)/(a*Vt)) - 1)
-    rolloff = (exp((V.v + Rs * Im.i) / (Vt * a)) - 1)
-
-    Im.I = max(ipv - i0 * rolloff - (V.v + Rs*Im.I)/Rp, 0)*(1 - over_v)
-    over_v = (tanh(2*(V.v - Vocn)) + 1) / 2
-metadata {
-  "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/PVCell.svg"},
-    "labels": []
-  },
-  "_links": {
-    "p": {"Dyad": {"placement": {"icon": {"iconName": "pos", "x1": 450, "y1": -50, "x2": 550, "y2": 50}}}},
-    "n": {"Dyad": {"placement": {"icon": {"iconName": "neg", "x1": 450, "y1": 950, "x2": 550, "y2": 1050}}}},
-    "Vt": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550}}}},
-    "Im": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 350, "y1": 400, "x2": 500, "y2": 550, "rot": -90}}}},
-    "V": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 600, "y1": 400, "x2": 750, "y2": 550, "rot": 90}}}},
-    "pv1": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 425, "y": 250}], "E": -1}, {"S": -1, "E": 2}, {"S": 3, "M": [{"x": 675, "y": 250}], "E": -1}], "junctions": [{"x": 500, "y": 250}], "renderStyle": "standard"}},
-    "pv2": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 675, "y": 700}], "E": -1}, {"S": 2, "M": [{"x": 425, "y": 700}], "E": -1}, {"S": -1, "E": 3}], "junctions": [{"x": 500, "y": 700}], "renderStyle": "standard"}}
-  }
-}
-end
-
-component PVCellValidation
-    cell = PVCell_validate() {^cell}
-    vref = ElectricalComponents.Analog.Sources.VoltageSource() {^vref}
-    i = ElectricalComponents.Analog.Sensors.CurrentSensor() {^i}
-    ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
-
-relations
-    connect(ground.g, cell.n, vref.n) {^pvv1}
-    connect(cell.p, i.n) {^pvv2}
-    connect(i.p, vref.p) {^pvv3}
-    vref.V = time*35/10
-metadata {
-  "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/PVCellValidation.svg"},
-    "labels": []
-  },
-  "_links": {
-    "vref": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 620, "y1": 380, "x2": 760, "y2": 520, "rot": 90}}}},
-    "i": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 220, "y1": 200, "x2": 320, "y2": 300, "rot": 90}}}},
-    "ground": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 220, "y1": 640, "x2": 320, "y2": 740, "rot": 0}}}},
-    "cell": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 200, "y1": 380, "x2": 340, "y2": 520, "rot": 0}}}},
-    "pvv1": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": 2, "E": -1}, {"S": 3, "M": [{"x": 690, "y": 600}], "E": -1}], "junctions": [{"x": 270, "y": 600}], "renderStyle": "standard"}},
-    "pvv2": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
-    "pvv3": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 270, "y": 150}, {"x": 690, "y": 150}], "E": 2}], "renderStyle": "standard"}}
+    "p": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "pos", "x1": 450, "y1": -50, "x2": 550, "y2": 50},
+          "diagram": {"iconName": "pos", "x1": 450, "y1": 0, "x2": 550, "y2": 100, "rot": 0}
+        }
+      }
+    },
+    "n": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "neg", "x1": 450, "y1": 950, "x2": 550, "y2": 1050},
+          "diagram": {"iconName": "neg", "x1": 450, "y1": 900, "x2": 550, "y2": 1000, "rot": 0}
+        }
+      }
+    },
+    "T_reading": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 650, "x2": 100, "y2": 750, "rot": 0}
+        }
+      }
+    },
+    "G": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 250, "x2": 50, "y2": 350},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 250, "x2": 100, "y2": 350, "rot": 0}
+        }
+      }
+    },
+    "Vt": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 450, "x2": 1000, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "V": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 600, "y1": 400, "x2": 750, "y2": 550, "rot": 90}
+        }
+      }
+    },
+    "Im": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 350, "y1": 400, "x2": 500, "y2": 550, "rot": -90}
+        }
+      }
+    },
+    "id8": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [{"x": 425, "y": 250}], "E": -1},
+          {"S": -1, "E": 2},
+          {"S": 3, "M": [{"x": 675, "y": 250}], "E": -1}
+        ],
+        "junctions": [{"x": 500, "y": 250}],
+        "renderStyle": "standard"
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [{"x": 675, "y": 700}], "E": -1},
+          {"S": 2, "M": [{"x": 425, "y": 700}], "E": -1},
+          {"S": -1, "E": 3}
+        ],
+        "junctions": [{"x": 500, "y": 700}],
+        "renderStyle": "standard"
+      }
+    }
   }
 }
 end

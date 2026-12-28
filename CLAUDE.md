@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 SatellitePowerMission models a satellite's solar power subsystem with the Dyad modeling language, ModelingToolkit and SatelliteToolbox. It has two layers:
 
-- **Mission-level trade study** (`dyad/Mission*.dyad`, `src/mission/`, `apps/MissionTradeExplorer/`): orbit → array → battery → loads, requirement checks at worst-case seasons and end of life, sizing, trade grids and constellations.
-- **Workshop components** (`PVCell`, `SolarPanel`, `DCDC_MPPT`, `TempSensor`): circuit-level PV and MPPT models from the original webinar.
+- **Mission-level trade study** (`dyad/SatellitePowerSystem.dyad` and its parts, `src/mission/`, `apps/MissionTradeExplorer/`): orbit → array → battery → loads, requirement checks at worst-case seasons and end of life, sizing, trade grids and constellations.
+- **Workshop components** (`PVCell`, `SolarPanel`, `MPPTConverter`, `TempSensor`): circuit-level PV and MPPT models from the original webinar.
 
 ## Development Commands
 
@@ -40,10 +40,10 @@ cd scripts/visualization && julia +dyad-3.6.0 --project=. dashboard.jl
 
 ### Mission model (Dyad)
 
-- `dyad/MissionOrbit.dyad`: `external component OrbitEnvironment` (interface only) and `MissionOrbit`, whose parameter bindings derive inclination/node from altitude, local time of the descending node and date by calling SatelliteToolbox helpers (`sun_synchronous_inclination`, `raan_from_ltdn`, `raan_drift_rate`).
+- `dyad/OrbitEnvironment.dyad` and `dyad/MissionOrbit.dyad`: `external component OrbitEnvironment` (interface only) and `MissionOrbit`, whose parameter bindings derive inclination/node from altitude, local time of the descending node and date by calling SatelliteToolbox helpers (`sun_synchronous_inclination`, `raan_from_ltdn`, `raan_drift_rate`).
 - `dyad/orbit_environment.jl`: Julia implementation of `OrbitEnvironment`. An opaque `OrbitEphemeris` parameter (SatelliteToolbox J2 propagator, cached by time) is built by a `@register_symbolic` function in the parameter `bindings`, so `remake` with new orbit parameters rebuilds it. Outputs: Sun vector in LVLH, conical shadow fraction, beta, flux ratio, altitude, nadir·Sun.
-- `dyad/MissionPower.dyad`: `ArrayPointing` (mode is a numeric parameter 1–5 so it can change without recompiling), `PowerBus` connector (potential = state of charge, flow = power in W), `SolarArray` and `ArrayThermal` (joined by a `HeatPort`), `Battery` (with ageing), `PowerControlUnit`, `PowerLoads`, `HostedPayload`, top-level `SatellitePowerSystem`, `SatelliteWithHostedPayload` (extends it), and the analyses.
-- `dyad/MissionTests.dyad`: component tests with hand-calculated answers, run by `Pkg.test()`. Run only some groups with `Pkg.test(test_args = ["components"])` (`components`, `mission`, `fleet`, `explorer`).
+- Power system, one file in `dyad/` for each definition: `ArrayPointing` (mode is a numeric parameter 1–5 so it can change without recompiling), `PowerBus` connector (potential = state of charge, flow = power in W), `SolarArray` and `ArrayThermal` (joined by a `HeatPort`), `Battery` (with ageing), `PowerControlUnit`, `PowerLoads`, `HostedPayload`, top-level `SatellitePowerSystem`, `SatelliteWithHostedPayload` (extends it), and the analyses.
+- `dyad/*Test.dyad`: component tests with hand-calculated answers, run by `Pkg.test()`. Run only some groups with `Pkg.test(test_args = ["components"])` (`components`, `mission`, `fleet`, `explorer`).
 - Flags such as `sun_synchronous` and `payload_sunlit_only` are `Real` 1/0 parameters compared with `> 0.5`: Boolean parameters cannot be set through `remake`.
 
 ### Mission analysis (Julia, `src/mission/`)

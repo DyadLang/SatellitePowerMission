@@ -6,8 +6,8 @@
 
 __dyad_run_test_case!(
   SatellitePowerMission.BatteryDischargeTest,
-  "case1 for SatellitePowerMission.BatteryDischargeTest";
-  case_name="case1",
+  "calculated for SatellitePowerMission.BatteryDischargeTest";
+  case_name="calculated",
   component_stem="BatteryDischargeTest",
   module_path=String[],
   start=0e+0,

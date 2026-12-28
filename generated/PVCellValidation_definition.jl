@@ -6,6 +6,10 @@
 
 @doc Markdown.doc"""
    PVCellValidation(; name, __overrides)
+
+Computes the current of a photovoltaic module while the voltage increases from 0 to 35 V.
+
+The voltage reaches 35 V after 10 s. Set `cell.delta_T` to choose the temperature of the curve.
 """
 @component function PVCellValidation(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -51,9 +55,9 @@
   __constants = Any[]
 
   ### Components
-  # Subcomponent cell of type SatellitePowerMission.PVCell_validate
+  # Subcomponent cell of type SatellitePowerMission.PVCellFixedTemperature
   __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
-  push!(__systems, @named cell = SatellitePowerMission.PVCell_validate(; __overrides = __sub_cell_overrides))
+  push!(__systems, @named cell = SatellitePowerMission.PVCellFixedTemperature(; __overrides = __sub_cell_overrides))
   # Subcomponent vref of type ElectricalComponents.Analog.Sources.VoltageSource
   __sub_vref_overrides = __pop_subcomponent_overrides!(__overrides, "vref")
   push!(__systems, @named vref = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_vref_overrides))

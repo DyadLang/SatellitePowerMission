@@ -7,9 +7,11 @@
 @doc Markdown.doc"""
    BatteryDischargeTest(; name, __overrides)
 
-A 25 W payload on a satellite with no sunlight for one hour. The battery supplies it all.
+Tests the battery with a 25 W payload and no sunlight for one hour.
 
-By hand: energy taken = 25 W · 1 h / 0.95 = 26.32 Wh, so the state of charge falls from 1
+The battery supplies all of the load.
+
+Expected values: energy taken = 25 W · 1 h / 0.95 = 26.32 Wh, so the state of charge falls from 1
 to 1 − 26.32/160 = 0.83553.
 """
 @component function BatteryDischargeTest(; name = nothing, __overrides = Dict{String, Any}())

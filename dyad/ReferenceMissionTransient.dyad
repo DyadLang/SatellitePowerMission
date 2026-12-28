@@ -1,0 +1,10 @@
+"""
+Simulates three orbits of the reference mission at beginning of life.
+
+The satellite is in a 550 km, 10:30 Sun-synchronous orbit. The start is the mission start date.
+"""
+analysis ReferenceMissionTransient
+  extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
+  model = SatellitePowerSystem()
+relations
+end

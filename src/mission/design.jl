@@ -1,6 +1,6 @@
 # Mission design, requirements and mass model for the power-subsystem trade study.
 
-"Array pointing modes, in the order of `ArrayPointing.mode` in `dyad/MissionPower.dyad`."
+"Array pointing modes, in the order of `ArrayPointing.mode` in `dyad/ArrayPointing.dyad`."
 const POINTING_MODES = (
     two_axis = 1,           # array always faces the Sun
     single_axis = 2,        # deployable wing tracking about the orbit normal
@@ -15,7 +15,7 @@ const POINTING_LABELS = Dict(
     :single_axis => "Single-axis tracking wing",
     :body_zenith => "Body-mounted, zenith face",
     :body_ram => "Body-mounted, ram face",
-    :body_orbit_normal => "Body-mounted, orbit-normal face",
+    :body_orbit_normal => "Body-mounted, orbit-normal face"
 )
 
 """
@@ -88,7 +88,7 @@ Copy of `design` with the given fields changed.
 """
 function update(d::MissionDesign; kwargs...)
     fields = (f => getfield(d, f) for f in fieldnames(MissionDesign))
-    MissionDesign(; fields..., kwargs...)
+    return MissionDesign(; fields..., kwargs...)
 end
 
 """
@@ -110,12 +110,12 @@ reference_mission() = MissionDesign()
     PowerRequirements(; kwargs...)
 
 Mission-level power requirements, checked at the worst-case season. Power and energy
-requirements are checked at end of life, with an aged array and an aged battery; array temperature limits at both
-beginning and end of life.
+requirements are checked at end of life, with an aged array and an aged battery; array
+temperature limits at both beginning and end of life.
 """
 Base.@kwdef struct PowerRequirements
     "Maximum battery depth of discharge (Li-ion cycle life over ~27 000 LEO cycles)"
-    max_depth_of_discharge::Float64 = 0.30
+    max_depth_of_discharge::Float64 = 0.3
     "Minimum peak state of charge reached in every orbit (battery recharged each orbit)"
     min_recharge_soc::Float64 = 0.98
     "Minimum fraction of the planned payload energy actually delivered (no load shedding)"
@@ -153,7 +153,7 @@ function power_system_mass(d::MissionDesign, m::MassModel = MassModel())
     array = d.array_area * m.array_areal_density
     drive = get(m.drive_mass, d.pointing, 0.0)
     battery = d.battery_capacity / m.battery_specific_energy
-    (; array, drive, battery, total = array + drive + battery)
+    return (; array, drive, battery, total = array + drive + battery)
 end
 
 "Julian date (UTC) at 00:00 of a calendar date."

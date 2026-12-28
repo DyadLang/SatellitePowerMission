@@ -1,0 +1,99 @@
+"""
+Tests the array power at normal incidence, at two temperatures and at two ages.
+
+Expected values, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 195.13 W. Cells lose
+0.22 % per kelvin, so 50 K hotter gives 195.13 · 0.89 = 173.66 W. After 5 years at 28 °C:
+195.13 · 0.9725⁵ = 169.73 W.
+"""
+test component ArrayPowerTest
+  reference = SolarArray() {^reference}
+  hot = SolarArray() {^hot}
+  aged = SolarArray(mission_years = 5) {^aged}
+  cool_plate = ThermalComponents.Sources.FixedTemperature(T = 301.15) {^cool_plate}
+  hot_plate = ThermalComponents.Sources.FixedTemperature(T = 351.15) {^hot_plate}
+  "Time marker. The solver needs a state, and these parts have none."
+  variable clock::Real
+relations
+  initial clock = 0
+  der(clock) = 1
+  reference.cos_incidence = 1
+  reference.sunlit = 1
+  reference.flux_ratio = 1
+  hot.cos_incidence = 1
+  hot.sunlit = 1
+  hot.flux_ratio = 1
+  aged.cos_incidence = 1
+  aged.sunlit = 1
+  aged.flux_ratio = 1
+  connect(reference.heat, aged.heat, cool_plate.port) {^id6}
+  connect(hot.heat, hot_plate.port) {^id7}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/ArrayPowerTest.svg"},
+    "tests": {
+      "calculated": {
+        "stop": 1,
+        "solver": "Auto",
+        "atol": {"reference.power": 0.02, "hot.power": 0.02, "aged.power": 0.02},
+        "expect": {
+          "final": {"reference.power": 195.13, "hot.power": 173.66, "aged.power": 169.73}
+        }
+      }
+    }
+  },
+  "_links": {
+    "reference": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 250, "y1": 200, "x2": 410, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "hot": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 800, "y1": 200, "x2": 960, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "aged": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 500, "y1": 200, "x2": 660, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "cool_plate": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 20, "y1": 480, "x2": 180, "y2": 640, "rot": 0}
+        }
+      }
+    },
+    "hot_plate": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 600, "y1": 480, "x2": 760, "y2": 640, "rot": 0}
+        }
+      }
+    },
+    "id6": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [{"x": 580, "y": 560}], "E": -1},
+          {"S": 3, "M": [], "E": -1}
+        ],
+        "junctions": [{"x": 330, "y": 560}],
+        "renderStyle": "standard"
+      }
+    },
+    "id7": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 880, "y": 560}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

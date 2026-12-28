@@ -1,0 +1,18 @@
+"""
+Connects a unit to the spacecraft power bus.
+
+Anything that uses or stores power joins the bus with one wire. The flows at a
+junction add up to zero, so the power control unit always sees the total load, no
+matter how many loads are connected.
+
+At mission level the bus trades watts, not volts and amps. The battery state of charge
+is the potential: like the voltage of a battery bus, every unit on the bus sees it.
+The circuit-level `SolarPanel` model has true electrical pins.
+"""
+connector PowerBus
+  "Battery state of charge seen on the bus (0–1)"
+  potential soc::Real
+  "Power flowing into the connected unit [W]"
+  flow power::Power
+metadata {"Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PowerBus.svg"}}}
+end

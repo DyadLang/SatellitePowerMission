@@ -1,0 +1,2 @@
+"Represents a function that takes a real number and returns a real number."
+type RealInterpolator = func(::Real)::Real

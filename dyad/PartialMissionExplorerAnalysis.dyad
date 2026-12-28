@@ -1,0 +1,13 @@
+"""
+Explores a satellite design in a Dyad Studio tab, with sliders and requirement checks.
+
+The model must be `SatellitePowerSystem` or extend it. The Julia side is `src/explorer/`.
+"""
+partial analysis PartialMissionExplorerAnalysis
+  extends Analysis
+  "The satellite to explore"
+  model::Dyad.EmptyComponent = Dyad.EmptyComponent()
+  "Port the page is served on, to this computer only"
+  parameter port::Integer = 8322
+relations
+end

@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    PowerLoads(; name, bus_power, heater_power, payload_power, payload_duty, payload_sunlit_only, shed_soc, shed_band, __overrides)
 
-Spacecraft electrical loads for an Earth-observation mission.
+Computes the power that the satellite uses for an Earth-observation mission.
 
 - Bus housekeeping (avionics, attitude control, communications receive, …): constant.
 - Survival heaters: on in eclipse.
@@ -30,7 +30,7 @@ Spacecraft electrical loads for an Earth-observation mission.
 
 ## Connectors
 
- * `bus` - Connection point on the spacecraft power bus.
+ * `bus` - Connects a unit to the spacecraft power bus.
 
 Anything that uses or stores power joins the bus with one wire. The flows at a
 junction add up to zero, so the power control unit always sees the total load, no

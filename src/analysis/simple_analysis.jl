@@ -72,7 +72,7 @@ theta_interp =  QuadraticInterpolation(theta, times_adj)
         solar_panel = SolarPanelSimple()
     end
     @equations begin
-        connect(ex_theta.output.u, solar_panel.θ)
+        connect(ex_theta.output.u, solar_panel.theta)
         connect(ex_sunlight.output.u, solar_panel.in_sunlight)
     end
 end 
@@ -86,8 +86,8 @@ period = 1 * 86400
 plot(sol.t[1:period], sol[mdl.solar_panel.P][1:period], label=false, xlabel="Days", ylabel="Power [W]", title="Power Generated", linewidth=2, size=(800,600))
 plot(sol.t[1:period], sol[mdl.solar_panel.T][1:period], label="panel.T")
 plot(sol.t[1:period], sol[mdl.solar_panel.G_eff][1:period], label=false, xlabel="Days", ylabel="Irradiance [W/m2]", title="Effective Irradiance", linewidth=2,size=(800,600))
-plot(sol.t[1:period], sol[mdl.solar_panel.η][1:period], label="panel.η")
-plot(sol.t[1:period], sol[mdl.solar_panel.θ][1:period], label="panel.θ")
+plot(sol.t[1:period], sol[mdl.solar_panel.eta][1:period], label="panel.η")
+plot(sol.t[1:period], sol[mdl.solar_panel.theta][1:period], label="panel.θ")
 
 
 

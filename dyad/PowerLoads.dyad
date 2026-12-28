@@ -1,0 +1,62 @@
+"""
+Computes the power that the satellite uses for an Earth-observation mission.
+
+- Bus housekeeping (avionics, attitude control, communications receive, …): constant.
+- Survival heaters: on in eclipse.
+- Payload (imager): operates in sunlight for a duty cycle of the sunlit time
+  (or at any time when `payload_sunlit_only` is 0). The model uses the duty-averaged
+  power, not the individual on/off pulses. The payload is shed when the battery state
+  of charge falls below `shed_soc`, the usual fault-protection response.
+"""
+component PowerLoads
+  "Connection to the power bus"
+  bus = PowerBus() {^bus}
+  "Visible fraction of the solar disk"
+  sunlit = RealInput() {^sunlit}
+  "Bus housekeeping power [W]"
+  parameter bus_power::Power = 45.0
+  "Eclipse heater power [W]"
+  parameter heater_power::Power = 10.0
+  "Payload power while operating [W]"
+  parameter payload_power::Power = 90.0
+  "Payload duty cycle (fraction of sunlit time, or of all time)"
+  parameter payload_duty::Real = 0.35
+  "Payload operates only in sunlight (1) or at any time (0)"
+  parameter payload_sunlit_only::Real = 1
+  "State of charge below which the payload is shed"
+  parameter shed_soc::Real = 0.5
+  "Width of the load-shedding transition in state of charge"
+  parameter shed_band::Real = 0.01
+  "Payload power the mission plan asks for (before load shedding) [W]"
+  variable payload_request::Power
+  "Payload enable signal from fault protection (0 shed … 1 enabled)"
+  variable payload_enable::Real
+  "Payload power after load shedding [W]"
+  variable payload_enabled::Power
+relations
+  payload_request = payload_power * payload_duty * ifelse(payload_sunlit_only > 0.5, sunlit, 1.0)
+  payload_enable = 0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band)
+  payload_enabled = payload_request * payload_enable
+  bus.power = bus_power + heater_power * (1 - sunlit) + payload_enabled
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PowerLoads.svg"}},
+  "_links": {
+    "bus": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50},
+          "diagram": {"iconName": "default", "x1": 450, "y1": 0, "x2": 550, "y2": 100, "rot": 0}
+        }
+      }
+    },
+    "sunlit": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 450, "x2": 100, "y2": 550, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

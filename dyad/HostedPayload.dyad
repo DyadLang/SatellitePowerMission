@@ -1,0 +1,31 @@
+"""
+Represents a customer's payload that uses constant power, day and night.
+
+Connect it to the power bus with one wire. It is shed below `shed_soc`, like the
+satellite's own payload.
+"""
+component HostedPayload
+  "Connection to the power bus"
+  bus = PowerBus() {^bus}
+  "Power the hosted payload needs [W]"
+  parameter power::Power = 25.0
+  "State of charge below which the payload is shed"
+  parameter shed_soc::Real = 0.5
+  "Width of the load-shedding transition in state of charge"
+  parameter shed_band::Real = 0.01
+relations
+  bus.power = power * (0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band))
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/HostedPayload.svg"}},
+  "_links": {
+    "bus": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50},
+          "diagram": {"iconName": "default", "x1": 450, "y1": 0, "x2": 550, "y2": 100, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end
