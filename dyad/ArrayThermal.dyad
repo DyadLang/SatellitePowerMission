@@ -1,0 +1,131 @@
+"""
+Computes the panel temperature with one thermal mass and radiation from two faces.
+
+The panel stores heat, radiates to deep space from its front and back faces, and
+receives Earth infrared and albedo on its back face:
+
+C · A · dT/dt = Q_heat + q_earth · A · x − σ (ε_front + x · ε_back) A T⁴
+
+`back_exposure` x is 1 for a deployed wing and 0 for a panel mounted on the spacecraft
+body, whose back face is insulated. A body-mounted panel therefore runs much hotter.
+"""
+component ArrayThermal
+  "Heat from the solar cells, and the panel temperature they see"
+  heat = HeatPort() {^heat}
+  "Visible fraction of the solar disk (scales the Earth albedo load)"
+  sunlit = RealInput() {^sunlit}
+  "Heat stored in the panel"
+  panel = ThermalComponents.Components.HeatCapacitor(C = heat_capacity_per_area * area, T0 = initial_temperature) {^panel}
+  "Radiation from the front face"
+  front = ThermalComponents.Components.BodyRadiation(Gr = emissivity_front * area) {^front}
+  "Radiation from the back face"
+  back = ThermalComponents.Components.BodyRadiation(Gr = emissivity_back * area * back_exposure) {^back}
+  "Deep space"
+  space = ThermalComponents.Sources.FixedTemperature(T = 2.7) {^space}
+  "Earth infrared and albedo on the back face"
+  earth = ThermalComponents.Sources.PrescribedHeatFlow() {^earth}
+  "Array area [m²]"
+  parameter area::Area = 0.6
+  "Heat capacity per unit area [J/(m²·K)]"
+  parameter heat_capacity_per_area::Real = 2000.0
+  "Front-face infrared emissivity"
+  parameter emissivity_front::Real = 0.85
+  "Back-face infrared emissivity"
+  parameter emissivity_back::Real = 0.85
+  "Back face exposed to space (1, deployed wing) or insulated (0, body-mounted)"
+  parameter back_exposure::Real = 1.0
+  "Earth infrared flux absorbed by the back face [W/m²]"
+  parameter earth_ir_flux::Real = 60.0
+  "Earth albedo flux absorbed by the back face in sunlight [W/m²]"
+  parameter earth_albedo_flux::Real = 40.0
+  "Initial temperature [K]"
+  parameter initial_temperature::Temperature = 290.0
+  "Panel temperature [K]"
+  variable temperature::Temperature
+relations
+  connect(heat, panel.port, front.port_a, back.port_a, earth.port) {^id8}
+  connect(front.port_b, back.port_b, space.port) {^id9}
+  earth.Q_flow = (earth_ir_flux + earth_albedo_flux * sunlit) * area * back_exposure
+  temperature = panel.T
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/ArrayThermal.svg"}},
+  "_links": {
+    "heat": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50},
+          "diagram": {"iconName": "default", "x1": 450, "y1": 0, "x2": 550, "y2": 100, "rot": 0}
+        }
+      }
+    },
+    "sunlit": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 450, "x2": 100, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "panel": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 430, "y1": 560, "x2": 570, "y2": 700, "rot": 180}
+        }
+      }
+    },
+    "front": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 620, "y1": 250, "x2": 760, "y2": 390, "rot": 0}
+        }
+      }
+    },
+    "back": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 620, "y1": 430, "x2": 760, "y2": 570, "rot": 0}
+        }
+      }
+    },
+    "space": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 860, "y1": 340, "x2": 1000, "y2": 480, "rot": 180}
+        }
+      }
+    },
+    "earth": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 180, "y1": 430, "x2": 320, "y2": 570, "rot": 0}
+        }
+      }
+    },
+    "id8": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "E": -1},
+          {"S": -1, "E": 3},
+          {"S": -1, "E": -2},
+          {"S": -2, "E": 4},
+          {"S": 5, "E": -2},
+          {"S": -2, "E": 2}
+        ],
+        "junctions": [{"x": 500, "y": 320}, {"x": 500, "y": 500}],
+        "renderStyle": "standard"
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [{"x": 810, "y": 320}], "E": -1},
+          {"S": 2, "M": [{"x": 810, "y": 500}], "E": -1},
+          {"S": -1, "E": 3}
+        ],
+        "junctions": [{"x": 810, "y": 410}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

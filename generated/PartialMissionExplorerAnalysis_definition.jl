@@ -5,9 +5,9 @@
 
 
 using DyadInterface
-using SatellitePowerMission: AbstractMissionExplorerAnalysisSpec, MissionExplorerAnalysisSpec
-@kwdef struct MissionExplorerAnalysis__Spec <: AbstractMissionExplorerAnalysisSpec
-  name::Symbol = :MissionExplorerAnalysis
+using SatellitePowerMission: AbstractPartialMissionExplorerAnalysisSpec, PartialMissionExplorerAnalysisSpec
+@kwdef struct PartialMissionExplorerAnalysis__Spec <: AbstractPartialMissionExplorerAnalysisSpec
+  name::Symbol = :PartialMissionExplorerAnalysis
   __overrides::Dict{SymbolicT, SymbolicT} = Dict{SymbolicT, SymbolicT}()
   # Port the page is served on, to this computer only
   var"port"::Int = 8322
@@ -15,22 +15,22 @@ using SatellitePowerMission: AbstractMissionExplorerAnalysisSpec, MissionExplore
   __system::System
 end
 
-function __dyad_base_analysis_spec(spec::MissionExplorerAnalysis__Spec)
+function __dyad_base_analysis_spec(spec::PartialMissionExplorerAnalysis__Spec)
   overrides = Dict{SymbolicT, SymbolicT}()
   no_namespace_model = toggle_namespacing(spec.model, false)
   
   merge!(overrides, spec.__overrides)
-  MissionExplorerAnalysisSpec(;
+  PartialMissionExplorerAnalysisSpec(;
     name=spec.name, overrides, __system=spec.__system, var"model"=spec.var"model"
   )
 end
 
-function DyadInterface.run_analysis(spec::MissionExplorerAnalysis__Spec)
+function DyadInterface.run_analysis(spec::PartialMissionExplorerAnalysis__Spec)
   run_analysis(__dyad_base_analysis_spec(spec))
 end
 
-function DyadInterface.setup_analysis(spec::MissionExplorerAnalysis__Spec; kwargs...)
+function DyadInterface.setup_analysis(spec::PartialMissionExplorerAnalysis__Spec; kwargs...)
   DyadInterface.setup_analysis(__dyad_base_analysis_spec(spec); kwargs...)
 end
 
-export MissionExplorerAnalysis__Spec
+export PartialMissionExplorerAnalysis__Spec

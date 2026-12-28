@@ -1,0 +1,11 @@
+"""
+Simulates the reference mission in the worst case for the battery.
+
+The satellite is 5 years old, on the day with the longest eclipse of the year (day 152 of the
+mission calendar).
+"""
+analysis ReferenceMissionEndOfLifeTransient
+  extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
+  model = SatellitePowerSystem(mission_years = 5.0, epoch = 2461193.5)
+relations
+end

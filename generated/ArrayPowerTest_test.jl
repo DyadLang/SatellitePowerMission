@@ -6,8 +6,8 @@
 
 __dyad_run_test_case!(
   SatellitePowerMission.ArrayPowerTest,
-  "case1 for SatellitePowerMission.ArrayPowerTest";
-  case_name="case1",
+  "calculated for SatellitePowerMission.ArrayPowerTest";
+  case_name="calculated",
   component_stem="ArrayPowerTest",
   module_path=String[],
   start=0e+0,

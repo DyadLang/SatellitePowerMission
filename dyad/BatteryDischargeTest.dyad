@@ -1,0 +1,58 @@
+"""
+Tests the battery with a 25 W payload and no sunlight for one hour.
+
+The battery supplies all of the load.
+
+Expected values: energy taken = 25 W · 1 h / 0.95 = 26.32 Wh, so the state of charge falls from 1
+to 1 − 26.32/160 = 0.83553.
+"""
+test component BatteryDischargeTest
+  battery = Battery() {^battery}
+  pcu = PowerControlUnit() {^pcu}
+  hosted = HostedPayload(power = 25) {^hosted}
+relations
+  pcu.array_power = 0
+  connect(pcu.battery, battery.terminal) {^id4}
+  connect(pcu.bus, hosted.bus) {^id5}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/BatteryDischargeTest.svg"},
+    "tests": {
+      "calculated": {
+        "stop": 3600,
+        "solver": "Auto",
+        "atol": {"battery.soc": 0.0001, "pcu.load_demand": 0.001},
+        "expect": {
+          "initial": {"battery.soc": 1.0, "pcu.load_demand": 25.0},
+          "final": {"battery.soc": 0.83553, "pcu.load_demand": 25.0}
+        }
+      }
+    }
+  },
+  "_links": {
+    "battery": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 700, "y1": 200, "x2": 860, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "pcu": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 400, "y1": 200, "x2": 560, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "hosted": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 400, "y1": 560, "x2": 560, "y2": 720, "rot": 0}
+        }
+      }
+    },
+    "id4": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id5": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}}
+  }
+}
+end

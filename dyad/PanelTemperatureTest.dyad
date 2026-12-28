@@ -1,0 +1,85 @@
+"""
+Tests the steady panel temperature with 300 W of heat from the cells and no albedo.
+
+Expected values, deployed wing (both faces radiate, 60 W/m² Earth infrared):
+T = ((300 + 60 · 0.6) / (1.7 σ · 0.6))^¼ = 276.08 K.
+Body-mounted panel (front face only): T = (300 / (0.85 σ · 0.6))^¼ = 319.14 K.
+"""
+test component PanelTemperatureTest
+  wing = ArrayThermal() {^wing}
+  body = ArrayThermal(back_exposure = 0) {^body}
+  wing_heat = ThermalComponents.Sources.FixedHeatFlow(Q_flow = 300) {^wing_heat}
+  body_heat = ThermalComponents.Sources.FixedHeatFlow(Q_flow = 300) {^body_heat}
+relations
+  wing.sunlit = 0
+  body.sunlit = 0
+  connect(wing_heat.port, wing.heat) {^id5}
+  connect(body_heat.port, body.heat) {^id6}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/PanelTemperatureTest.svg"},
+    "tests": {
+      "calculated": {
+        "stop": 20000,
+        "solver": "Auto",
+        "atol": {"wing.temperature": 0.05, "body.temperature": 0.05},
+        "expect": {"final": {"wing.temperature": 276.08, "body.temperature": 319.14}}
+      }
+    }
+  },
+  "_links": {
+    "wing": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 600, "y1": 200, "x2": 760, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "body": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 600, "y1": 600, "x2": 760, "y2": 760, "rot": 0}
+        }
+      }
+    },
+    "wing_heat": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 200, "y1": 200, "x2": 360, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "body_heat": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 200, "y1": 600, "x2": 360, "y2": 760, "rot": 0}
+        }
+      }
+    },
+    "id5": {
+      "Dyad": {
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 480, "y": 280}, {"x": 480, "y": 160}, {"x": 680, "y": 160}],
+            "E": 2
+          }
+        ],
+        "renderStyle": "standard"
+      }
+    },
+    "id6": {
+      "Dyad": {
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 480, "y": 680}, {"x": 480, "y": 560}, {"x": 680, "y": 560}],
+            "E": 2
+          }
+        ],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

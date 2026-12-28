@@ -5,7 +5,7 @@
 
 
 @doc Markdown.doc"""
-Connection point on the spacecraft power bus.
+Connects a unit to the spacecraft power bus.
 
 Anything that uses or stores power joins the bus with one wire. The flows at a
 junction add up to zero, so the power control unit always sees the total load, no

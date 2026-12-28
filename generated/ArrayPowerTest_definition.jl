@@ -7,9 +7,9 @@
 @doc Markdown.doc"""
    ArrayPowerTest(; name, __overrides)
 
-Array power at normal incidence, held at two temperatures.
+Tests the array power at normal incidence, at two temperatures and at two ages.
 
-By hand, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 195.13 W. Cells lose
+Expected values, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 195.13 W. Cells lose
 0.22 % per kelvin, so 50 K hotter gives 195.13 · 0.89 = 173.66 W. After 5 years at 28 °C:
 195.13 · 0.9725⁵ = 169.73 W.
 
@@ -17,7 +17,7 @@ By hand, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 195.13 W.
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `clock`         | Time marker, so the model has a state to integrate                         | --  |
+| `clock`         | Time marker. The solver needs a state, and these parts have none.                         | --  |
 """
 @component function ArrayPowerTest(; name = nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -56,7 +56,7 @@ By hand, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 195.13 W.
   ### Final Path Parameters
 
   ### Variables (declarations)
-  append!(__vars, @variables (clock(t)::Real), [description = "Time marker, so the model has a state to integrate"])
+  append!(__vars, @variables (clock(t)::Real), [description = "Time marker. The solver needs a state, and these parts have none."])
 
   ### Variables (assignments)
   __ovr_clock = pop!(__overrides, "clock", nothing); isnothing(__ovr_clock) || push!(__eqs, clock ~ __ovr_clock)

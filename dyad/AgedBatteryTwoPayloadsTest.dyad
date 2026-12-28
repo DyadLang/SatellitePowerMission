@@ -1,0 +1,71 @@
+"""
+Tests a battery that is 5 years old, with two payloads on the bus and no sunlight.
+
+Expected values: capacity left = 160 · 0.956⁵ = 127.76 Wh; the bus adds 25 W + 15 W = 40 W; energy
+taken = 40/0.95 = 42.11 Wh; final state of charge = 1 − 42.11/127.76 = 0.67044.
+"""
+test component AgedBatteryTwoPayloadsTest
+  battery = Battery(mission_years = 5) {^battery}
+  pcu = PowerControlUnit() {^pcu}
+  first = HostedPayload(power = 25) {^first}
+  second = HostedPayload(power = 15) {^second}
+relations
+  pcu.array_power = 0
+  connect(pcu.battery, battery.terminal) {^id5}
+  connect(pcu.bus, first.bus, second.bus) {^id6}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/AgedBatteryTwoPayloadsTest.svg"},
+    "tests": {
+      "calculated": {
+        "stop": 3600,
+        "solver": "Auto",
+        "atol": {"battery.soc": 0.0001, "pcu.load_demand": 0.001},
+        "expect": {"final": {"battery.soc": 0.67044, "pcu.load_demand": 40.0}}
+      }
+    }
+  },
+  "_links": {
+    "battery": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 700, "y1": 200, "x2": 860, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "pcu": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 400, "y1": 200, "x2": 560, "y2": 360, "rot": 0}
+        }
+      }
+    },
+    "first": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 250, "y1": 560, "x2": 410, "y2": 720, "rot": 0}
+        }
+      }
+    },
+    "second": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 550, "y1": 560, "x2": 710, "y2": 720, "rot": 0}
+        }
+      }
+    },
+    "id5": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id6": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [{"x": 330, "y": 460}], "E": -1},
+          {"S": 3, "M": [{"x": 630, "y": 460}], "E": -1}
+        ],
+        "junctions": [{"x": 480, "y": 460}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

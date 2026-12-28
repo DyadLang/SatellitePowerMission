@@ -7,9 +7,9 @@
 @doc Markdown.doc"""
    PanelTemperatureTest(; name, __overrides)
 
-Steady panel temperature with 300 W of heat from the cells, no albedo.
+Tests the steady panel temperature with 300 W of heat from the cells and no albedo.
 
-By hand, deployed wing (both faces radiate, 60 W/m² Earth infrared):
+Expected values, deployed wing (both faces radiate, 60 W/m² Earth infrared):
 T = ((300 + 60 · 0.6) / (1.7 σ · 0.6))^¼ = 276.08 K.
 Body-mounted panel (front face only): T = (300 / (0.85 σ · 0.6))^¼ = 319.14 K.
 """

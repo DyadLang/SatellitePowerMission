@@ -5,18 +5,24 @@
 
 
 @doc Markdown.doc"""
-   DCDC_MPPT(; name, β, q, K, hotel_load, capacity, power_rate, __overrides)
+   MPPTConverter(; name, beta, q, K, hotel_load, capacity, power_rate, __overrides)
+
+Represents an ideal DC-DC converter with peak-power tracking, a battery and a constant load.
+
+The tracker keeps `log(i / v) - v / Vt` equal to `beta`, which is almost constant at the peak
+power point. The stored energy increases with the power that the load does not use. It stays
+between about 0.2 and `capacity`.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `β`         |                          | --  |    |
-| `q`         |                          | --  |   1.602176634e-19 |
-| `K`         |                          | --  |   1.380649e-23 |
-| `hotel_load`         |                          | --  |   50 |
-| `capacity`         |                          | --  |   4 |
-| `power_rate`         |                          | --  |   300 |
+| `beta`         | Value that the peak-power tracker holds                         | --  |    |
+| `q`         | Elementary charge [C]                         | --  |   1.602176634e-19 |
+| `K`         | Boltzmann constant [J/K]                         | --  |   1.380649e-23 |
+| `hotel_load`         | Constant load power [W]                         | --  |   50 |
+| `capacity`         | Stored energy at which charging stops                         | --  |   4 |
+| `power_rate`         | Largest charge or discharge power [W]                         | --  |   300 |
 
 ## Connectors
 
@@ -31,16 +37,16 @@
 | ------------ | ----------------------------------- | ------ |
 | `v`         | Voltage across the component (between pin p and pin n).                         | V  |
 | `i`         | Current flowing through the component (from pin p to pin n).                         | A  |
-| `c`         |                          | --  |
-| `stored_energy`         |                          | --  |
-| `charge_power`         |                          | --  |
+| `c`         | Inverse of the thermal voltage [1/V]                         | --  |
+| `stored_energy`         | Energy in the battery                         | --  |
+| `charge_power`         | Power into the battery [W]                         | --  |
 """
-@component function DCDC_MPPT(; name = nothing, var"β"=nothing, var"q"=1.602176634e-19, var"K"=1.380649e-23, var"hotel_load"=Float64(50), var"capacity"=Float64(4), var"power_rate"=Float64(300), __overrides = Dict{String, Any}())
+@component function MPPTConverter(; name = nothing, var"beta"=nothing, var"q"=1.602176634e-19, var"K"=1.380649e-23, var"hotel_load"=Float64(50), var"capacity"=Float64(4), var"power_rate"=Float64(300), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = DCDC_MPPT()
+    @named model = MPPTConverter()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -54,7 +60,7 @@
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "β") && (β = pop!(__overrides, "β"))
+  haskey(__overrides, "beta") && (beta = pop!(__overrides, "beta"))
   haskey(__overrides, "q") && (q = pop!(__overrides, "q"))
   haskey(__overrides, "K") && (K = pop!(__overrides, "K"))
   haskey(__overrides, "hotel_load") && (hotel_load = pop!(__overrides, "hotel_load"))
@@ -74,23 +80,23 @@
   ### Deferred assignment (default values that depend on final parameters)
 
   ### Symbolic Parameters
-  __local__β = β
-  append!(__params, @parameters (β::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, β, __local__β)
+  __local__beta = beta
+  append!(__params, @parameters (beta::Real), [description = "Value that the peak-power tracker holds"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, beta, __local__beta)
   __local__q = q
-  append!(__params, @parameters (q::Real))
+  append!(__params, @parameters (q::Real), [description = "Elementary charge [C]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, q, __local__q)
   __local__K = K
-  append!(__params, @parameters (K::Real))
+  append!(__params, @parameters (K::Real), [description = "Boltzmann constant [J/K]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, K, __local__K)
   __local__hotel_load = hotel_load
-  append!(__params, @parameters (hotel_load::Real))
+  append!(__params, @parameters (hotel_load::Real), [description = "Constant load power [W]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, hotel_load, __local__hotel_load)
   __local__capacity = capacity
-  append!(__params, @parameters (capacity::Real))
+  append!(__params, @parameters (capacity::Real), [description = "Stored energy at which charging stops"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, capacity, __local__capacity)
   __local__power_rate = power_rate
-  append!(__params, @parameters (power_rate::Real))
+  append!(__params, @parameters (power_rate::Real), [description = "Largest charge or discharge power [W]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, power_rate, __local__power_rate)
 
   ### Final Parameters (assignments)
@@ -102,9 +108,9 @@
   ### Variables (declarations)
   append!(__vars, @variables (v(t)::Real), [description = "Voltage across the component (between pin p and pin n)."])
   append!(__vars, @variables (i(t)::Real), [description = "Current flowing through the component (from pin p to pin n)."])
-  append!(__vars, @variables (c(t)::Real))
-  append!(__vars, @variables (stored_energy(t)::Real))
-  append!(__vars, @variables (charge_power(t)::Real))
+  append!(__vars, @variables (c(t)::Real), [description = "Inverse of the thermal voltage [1/V]"])
+  append!(__vars, @variables (stored_energy(t)::Real), [description = "Energy in the battery"])
+  append!(__vars, @variables (charge_power(t)::Real), [description = "Power into the battery [W]"])
 
   ### Variables (assignments)
   __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
@@ -149,7 +155,7 @@
   push!(__eqs, v ~ p.v - n.v)
   push!(__eqs, i ~ p.i)
   push!(__eqs, p.i + n.i ~ 0)
-  push!(__eqs, log(max(i / v, 0.1)) - c * v ~ β)
+  push!(__eqs, log(max(i / v, 0.1)) - c * v ~ beta)
   push!(__eqs, c ~ 1 / Vt)
   push!(__eqs, ModelingToolkit.D_nounits(stored_energy) ~ charge_power)
   push!(__eqs, charge_power ~ min(max(i * v - hotel_load, -(power_rate * (tanh(10 * (stored_energy - 0.2)) + 1) / 2)), power_rate * (tanh(10 * (-stored_energy + capacity)) + 1) / 2))
@@ -157,4 +163,4 @@
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export DCDC_MPPT
+export MPPTConverter

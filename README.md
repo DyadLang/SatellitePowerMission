@@ -114,8 +114,8 @@ The battery, the power control unit and every load join a **power bus** (`PowerB
 
 Because orbit parameters are bindings, changing altitude, node time or date with `remake` re-runs SatelliteToolbox; the model compiles once and each case then solves in a fraction of a second.
 
-Other analyses to run: `ReferenceMissionTransient` (new satellite), `ReferenceMissionEndOfLife`
-(5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLife` (the same day with
+Other analyses to run: `ReferenceMissionTransient` (new satellite), `ReferenceMissionEndOfLifeTransient`
+(5 years old, on the day with the longest eclipse) and `HostedPayloadEndOfLifeTransient` (the same day with
 the 25 W payload).
 
 ## What the model leaves out
@@ -191,7 +191,7 @@ webinar. The code as shown there is in
 - **TempSensor**: Thermal model accounting for solar irradiance and orbital conditions
 - **PVCell**: Photovoltaic cell with nonlinear I-V characteristics
 - **SolarPanel**: Complete solar panel system with integrated MPPT
-- **DCDC_MPPT**: DC-DC converter with Maximum Power Point Tracking
+- **MPPTConverter**: DC-DC converter with Maximum Power Point Tracking
 - **SolarPanelSimple**: Simplified solar panel model for quick simulations
 
 `scripts/demo.jl` runs them. `scripts/visualization/` has a 3D dashboard of the orbit and the power.

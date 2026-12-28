@@ -1,0 +1,6 @@
+"Simulates the same worst case with a 25 W hosted payload on board."
+analysis HostedPayloadEndOfLifeTransient
+  extends TransientAnalysis(stop = 17220.0, alg = ODEAlg.Tsit5(), saveat = 30.0)
+  model = SatelliteWithHostedPayload(mission_years = 5.0, epoch = 2461193.5)
+relations
+end

@@ -5,28 +5,34 @@
 
 
 @doc Markdown.doc"""
-   TempSensor(; name, G, A, T_ref, α, ϵ, σ, theta, sunlight, __overrides)
+   TempSensor(; name, G, A, T_ref, alpha, epsilon, sigma, theta, sunlight, __overrides)
+
+Computes the irradiance and the temperature of a solar panel along a fixed orbit.
+
+The module must define the functions `theta_interp` and `sunlight_interp` before this component.
+They come from `src/analysis/orbit_analysis.jl`. The temperature is the equilibrium value, and
+not lower than 125 K.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `G`         |                          | --  |   1361 |
-| `A`         |                          | --  |   5 |
-| `T_ref`         |                          | --  |   300 |
-| `α`         |                          | --  |   0.9 |
-| `ϵ`         |                          | --  |   0.8 |
-| `σ`         |                          | --  |   5.67e-8 |
-| `theta`         |                          | --  |   theta_interp |
-| `sunlight`         |                          | --  |   sunlight_interp |
+| `G`         | Solar irradiance in low Earth orbit [W/m²]                         | --  |   1361 |
+| `A`         | Panel area [m²]                         | --  |   5 |
+| `T_ref`         | Reference temperature [K]                         | --  |   300 |
+| `alpha`         | Solar absorptivity of the panel                         | --  |   0.9 |
+| `epsilon`         | Infrared emissivity of the panel                         | --  |   0.8 |
+| `sigma`         | Stefan-Boltzmann constant [W/(m²·K⁴)]                         | --  |   5.67e-8 |
+| `theta`         | Angle between the panel normal and the Sun, as a function of time [rad]                         | --  |   theta_interp |
+| `sunlight`         | Sunlight from 0 to 1, as a function of time                         | --  |   sunlight_interp |
 
 ## Connectors
 
+ * `time` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `G_eff` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `T` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
- * `time` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 """
-@component function TempSensor(; name = nothing, var"G"=Float64(1361), var"A"=Float64(5), var"T_ref"=Float64(300), var"α"=0.9, var"ϵ"=0.8, var"σ"=5.67e-8, var"theta"=theta_interp, var"sunlight"=sunlight_interp, __overrides = Dict{String, Any}())
+@component function TempSensor(; name = nothing, var"G"=Float64(1361), var"A"=Float64(5), var"T_ref"=Float64(300), var"alpha"=0.9, var"epsilon"=0.8, var"sigma"=5.67e-8, var"theta"=theta_interp, var"sunlight"=sunlight_interp, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -48,9 +54,9 @@
   haskey(__overrides, "G") && (G = pop!(__overrides, "G"))
   haskey(__overrides, "A") && (A = pop!(__overrides, "A"))
   haskey(__overrides, "T_ref") && (T_ref = pop!(__overrides, "T_ref"))
-  haskey(__overrides, "α") && (α = pop!(__overrides, "α"))
-  haskey(__overrides, "ϵ") && (ϵ = pop!(__overrides, "ϵ"))
-  haskey(__overrides, "σ") && (σ = pop!(__overrides, "σ"))
+  haskey(__overrides, "alpha") && (alpha = pop!(__overrides, "alpha"))
+  haskey(__overrides, "epsilon") && (epsilon = pop!(__overrides, "epsilon"))
+  haskey(__overrides, "sigma") && (sigma = pop!(__overrides, "sigma"))
   haskey(__overrides, "theta") && (theta = pop!(__overrides, "theta"))
   haskey(__overrides, "sunlight") && (sunlight = pop!(__overrides, "sunlight"))
 
@@ -68,23 +74,23 @@
 
   ### Symbolic Parameters
   __local__G = G
-  append!(__params, @parameters (G::Real))
+  append!(__params, @parameters (G::Real), [description = "Solar irradiance in low Earth orbit [W/m²]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, G, __local__G)
   __local__A = A
-  append!(__params, @parameters (A::Real))
+  append!(__params, @parameters (A::Real), [description = "Panel area [m²]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, A, __local__A)
   __local__T_ref = T_ref
-  append!(__params, @parameters (T_ref::Real))
+  append!(__params, @parameters (T_ref::Real), [description = "Reference temperature [K]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T_ref, __local__T_ref)
-  __local__α = α
-  append!(__params, @parameters (α::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, α, __local__α)
-  __local__ϵ = ϵ
-  append!(__params, @parameters (ϵ::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, ϵ, __local__ϵ)
-  __local__σ = σ
-  append!(__params, @parameters (σ::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, σ, __local__σ)
+  __local__alpha = alpha
+  append!(__params, @parameters (alpha::Real), [description = "Solar absorptivity of the panel"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, alpha, __local__alpha)
+  __local__epsilon = epsilon
+  append!(__params, @parameters (epsilon::Real), [description = "Infrared emissivity of the panel"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, epsilon, __local__epsilon)
+  __local__sigma = sigma
+  append!(__params, @parameters (sigma::Real), [description = "Stefan-Boltzmann constant [W/(m²·K⁴)]"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, sigma, __local__sigma)
   __local__theta = theta
   append!(__params, @parameters theta(::Real)::Real)
   __dyad_seed_parameter!(__initial_conditions, __bindings, theta, __local__theta)
@@ -95,9 +101,9 @@
   ### Final Parameters (assignments)
 
   ### Final Path Parameters
+  append!(__vars, @variables (time(t)::Real), [input = true])
   append!(__vars, @variables (G_eff(t)::Real), [output = true])
   append!(__vars, @variables (T(t)::Real), [output = true])
-  append!(__vars, @variables (time(t)::Real), [input = true])
 
   ### Variables (declarations)
 
@@ -120,7 +126,7 @@
 
   ### Equations
   push!(__eqs, G_eff ~ max(G * cos(theta(t)) * sunlight(t), 0))
-  push!(__eqs, T ~ max(((α * G_eff) / (ϵ * σ)) ^ (1 / 4), 125))
+  push!(__eqs, T ~ max(((alpha * G_eff) / (epsilon * sigma)) ^ (1 / 4), 125))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

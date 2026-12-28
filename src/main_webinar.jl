@@ -71,7 +71,7 @@ Plots.plot(sol1.t[1:86400], sol1[temp.G_eff][1:86400],
 
 @mtkmodel PVCellValidation0 begin
     @components begin 
-        cell = PVCell_validate()
+        cell = PVCellFixedTemperature()
         vref = VoltageSource()
         i = CurrentSensor()
         ground = Ground()
@@ -87,7 +87,7 @@ end
 @mtkbuild validation_test = PVCellValidation0() # additional_passes=[ModelingToolkit.IfLifting]
 
 # T = 75°C
-prob2 = ODEProblem(validation_test, [validation_test.cell.ΔT => 48], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
+prob2 = ODEProblem(validation_test, [validation_test.cell.delta_T => 48], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
 sol2 = solve(prob2; dtmax=0.001)
 plot(sol2[validation_test.vref.V][1:7717], sol2[-validation_test.i.i][1:7717];
     xlabel="V", ylabel="I", label="75°C",
@@ -96,12 +96,12 @@ plot(sol2[validation_test.vref.V][1:7717], sol2[-validation_test.i.i][1:7717];
     size=(800,600))
 
 # T = 50°C
-prob3 = ODEProblem(validation_test, [validation_test.cell.ΔT => 23], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
+prob3 = ODEProblem(validation_test, [validation_test.cell.delta_T => 23], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
 sol3 = solve(prob3; dtmax=0.001)
 plot!(sol3[validation_test.vref.V][1:8595], sol3[-validation_test.i.i][1:8595], label="50°C", linewidth=3)
 
 # T = 25°C
-prob4 = ODEProblem(validation_test, [validation_test.cell.ΔT => -2], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
+prob4 = ODEProblem(validation_test, [validation_test.cell.delta_T => -2], (0.0, 10); guesses=[validation_test.cell.Im.i => 8.207600054307171])
 sol4 = solve(prob4; dtmax=0.001)
 plot!(sol4[validation_test.vref.V][1:9472], sol4[-validation_test.i.i][1:9472], label="25°C", linewidth=3)
 
@@ -111,7 +111,7 @@ plot!(sol4[validation_test.vref.V][1:9472], sol4[-validation_test.i.i][1:9472], 
 @mtkmodel SolarPanel0 begin
     @components begin 
         cell = PVCell()         # Exhibits nonlinear I-V relationship based on temperature and irradiance
-        converter = DCDC_MPPT() # Adjusts voltage and current draw from PV Cell (integrated MPPT and battery)
+        converter = MPPTConverter() # Adjusts voltage and current draw from PV Cell (integrated MPPT and battery)
         i = CurrentSensor()
         ground = Ground()
         temp = TempSensor0()     # Determines temperature and irradiance from orbital analysis
@@ -128,7 +128,7 @@ plot!(sol4[validation_test.vref.V][1:9472], sol4[-validation_test.i.i][1:9472], 
 end
 
 @mtkbuild panel = SolarPanel0()
-prob5 = ODEProblem(panel, [panel.converter.β => -28, panel.converter.stored_energy => 1], (0.0, end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
+prob5 = ODEProblem(panel, [panel.converter.beta => -28, panel.converter.stored_energy => 1], (0.0, end_time); guesses=[panel.cell.Im.i => 8.207600054307171, panel.converter.v => 1])
 sol5 = solve(prob5; dtmax=0.001)
 
 ##### Day 1 plots #####

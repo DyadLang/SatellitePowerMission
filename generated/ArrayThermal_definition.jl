@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    ArrayThermal(; name, area, heat_capacity_per_area, emissivity_front, emissivity_back, back_exposure, earth_ir_flux, earth_albedo_flux, initial_temperature, __overrides)
 
-Lumped thermal model of the solar array panel, built from ThermalComponents parts.
+Computes the panel temperature with one thermal mass and radiation from two faces.
 
 The panel stores heat, radiates to deep space from its front and back faces, and
 receives Earth infrared and albedo on its back face:

@@ -1,0 +1,68 @@
+"""
+Computes the cosine of the Sun incidence angle for five ways to point the solar array.
+
+`mode` selects the attitude and array configuration. It is a number, not an enum,
+because `remake` can only change numeric parameters without recompiling the model:
+
+1. Two-axis Sun tracking: the array always faces the Sun.
+2. Single-axis tracking about the orbit normal (the usual deployable wing with a
+   solar-array drive): incidence is limited by the beta angle.
+3. Body-mounted, zenith-facing (nadir-pointing spacecraft, panels on the top face).
+4. Body-mounted, facing the velocity direction (ram face).
+5. Body-mounted on the Sun-side face, normal to the orbit plane (suits dawn-dusk
+   sun-synchronous orbits).
+"""
+component ArrayPointing
+  "Sun unit vector, along-track (LVLH x)"
+  sun_x = RealInput() {^sun_x}
+  "Sun unit vector, negative orbit normal (LVLH y)"
+  sun_y = RealInput() {^sun_y}
+  "Sun unit vector, nadir (LVLH z)"
+  sun_z = RealInput() {^sun_z}
+  "Cosine of the Sun incidence angle on the array (0 when the Sun is behind it)"
+  cos_incidence = RealOutput() {^cos_incidence}
+  "Pointing mode (1 two-axis tracking, 2 single-axis tracking, 3 body-mounted zenith, 4 body-mounted ram, 5 body-mounted orbit normal)"
+  parameter mode::Real = 2
+relations
+  cos_incidence = ifelse(mode < 1.5, 1.0, ifelse(mode < 2.5, sqrt(sun_x ^ 2 + sun_z ^ 2), ifelse(mode < 3.5, max(-sun_z, 0.0), ifelse(mode < 4.5, max(sun_x, 0.0), abs(sun_y)))))
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/ArrayPointing.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
+  },
+  "_links": {
+    "sun_x": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 200, "x2": 50, "y2": 300},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 200, "x2": 100, "y2": 300, "rot": 0}
+        }
+      }
+    },
+    "sun_y": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 450, "x2": 100, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "sun_z": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 700, "x2": 50, "y2": 800},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 700, "x2": 100, "y2": 800, "rot": 0}
+        }
+      }
+    },
+    "cos_incidence": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 450, "x2": 1000, "y2": 550, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

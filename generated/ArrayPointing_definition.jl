@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    ArrayPointing(; name, mode, __overrides)
 
-How the solar array is pointed, and the resulting cosine of the Sun incidence angle.
+Computes the cosine of the Sun incidence angle for five ways to point the solar array.
 
 `mode` selects the attitude and array configuration. It is a number, not an enum,
 because `remake` can only change numeric parameters without recompiling the model:

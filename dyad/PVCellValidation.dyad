@@ -1,0 +1,71 @@
+"""
+Computes the current of a photovoltaic module while the voltage increases from 0 to 35 V.
+
+The voltage reaches 35 V after 10 s. Set `cell.delta_T` to choose the temperature of the curve.
+"""
+component PVCellValidation
+  "Photovoltaic module"
+  cell = PVCellFixedTemperature() {^cell}
+  "Voltage across the module"
+  vref = ElectricalComponents.Analog.Sources.VoltageSource() {^vref}
+  "Module current"
+  i = ElectricalComponents.Analog.Sensors.CurrentSensor() {^i}
+  "Electrical ground"
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+relations
+  connect(ground.g, cell.n, vref.n) {^id5}
+  connect(cell.p, i.n) {^id6}
+  connect(i.p, vref.p) {^id7}
+  vref.V = time * 35 / 10
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PVCellValidation.svg"}},
+  "_links": {
+    "cell": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 200, "y1": 380, "x2": 340, "y2": 520, "rot": 0}
+        }
+      }
+    },
+    "vref": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 620, "y1": 380, "x2": 760, "y2": 520, "rot": 90}
+        }
+      }
+    },
+    "i": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 220, "y1": 200, "x2": 320, "y2": 300, "rot": 90}
+        }
+      }
+    },
+    "ground": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 220, "y1": 640, "x2": 320, "y2": 740, "rot": 0}
+        }
+      }
+    },
+    "id5": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "E": -1},
+          {"S": 2, "E": -1},
+          {"S": 3, "M": [{"x": 690, "y": 600}], "E": -1}
+        ],
+        "junctions": [{"x": 270, "y": 600}],
+        "renderStyle": "standard"
+      }
+    },
+    "id6": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "id7": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 270, "y": 150}, {"x": 690, "y": 150}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

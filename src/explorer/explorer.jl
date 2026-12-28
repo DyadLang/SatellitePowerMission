@@ -196,7 +196,7 @@ function _close_previous()
     invokelatest(() -> close(Main.mission_explorer_server))
 end
 
-function DyadInterface.run_analysis(spec::MissionExplorerAnalysisSpec)
+function DyadInterface.run_analysis(spec::PartialMissionExplorerAnalysisSpec)
     _close_previous()
     @info "Compiling the model for the mission explorer. The first run can take a few minutes."
     server = serve_mission_explorer(compile_mission_model(spec.model, spec.overrides); spec.port)

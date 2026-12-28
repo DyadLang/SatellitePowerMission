@@ -6,12 +6,12 @@
 
 using DyadInterface
 using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
-@component function ReferenceMissionEndOfLife__System(; name = nothing, var"alg"=ODEAlg.Tsit5(), var"start"=0, var"stop"=17220.0, var"abstol"=0.000001, var"reltol"=0.000001, var"saveat"=30.0, var"dtmax"=0, var"dt"=0, var"tstops"=[], var"automatic_discontinuity_detection"=false, var"optimize"=OptimizationLevel.Aggressive(), var"progress"=true, var"respecialize"=false, var"specialization"=SpecializationLevel.Despecialize(), var"verbose"=DEVerbosity.Standard(), var"log_file"="", var"maxiters"=0, var"inline_linear_sccs"=true, __overrides = Dict{String, Any}())
+@component function ReferenceMissionEndOfLifeTransient__System(; name = nothing, var"alg"=ODEAlg.Tsit5(), var"start"=0, var"stop"=17220.0, var"abstol"=0.000001, var"reltol"=0.000001, var"saveat"=30.0, var"dtmax"=0, var"dt"=0, var"tstops"=[], var"automatic_discontinuity_detection"=false, var"optimize"=OptimizationLevel.Aggressive(), var"progress"=true, var"respecialize"=false, var"specialization"=SpecializationLevel.Despecialize(), var"verbose"=DEVerbosity.Standard(), var"log_file"="", var"maxiters"=0, var"inline_linear_sccs"=true, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
   
-    @named model = ReferenceMissionEndOfLife__System()
+    @named model = ReferenceMissionEndOfLifeTransient__System()
   """))
 
   __overrides = Dict{String, Any}(__overrides)
@@ -143,10 +143,10 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)
 end
-export ReferenceMissionEndOfLife__System
+export ReferenceMissionEndOfLifeTransient__System
 
-@kwdef struct ReferenceMissionEndOfLife__Spec <: AbstractTransientAnalysisSpec
-  name::Symbol = :ReferenceMissionEndOfLife
+@kwdef struct ReferenceMissionEndOfLifeTransient__Spec <: AbstractTransientAnalysisSpec
+  name::Symbol = :ReferenceMissionEndOfLifeTransient
   __overrides::Dict{SymbolicT, SymbolicT} = Dict{SymbolicT, SymbolicT}()
   # ODE solver. `Euler`, `BS3` and `RK4` take fixed steps of size `dt`; the others adapt the step size to meet `abstol` and `reltol`.
   var"alg"::ODEAlg.Type = ODEAlg.Tsit5()
@@ -184,7 +184,7 @@ export ReferenceMissionEndOfLife__System
   var"maxiters"::Int = 0
   # Solve the model's linear algebraic loops inline during compilation. Turn this off if compilation fails because the equations have a cycle.
   var"inline_linear_sccs"::Bool = true
-  # Satellite electrical power system in its mission orbit: the mission-level model.
+  # Represents the power system of a satellite in its mission orbit.
   # 
   # The orbit (SatelliteToolbox.jl through `MissionOrbit`) drives the Sun geometry and
   # eclipses; the array pointing, solar array, array thermal model, power control unit,
@@ -197,10 +197,10 @@ export ReferenceMissionEndOfLife__System
   # Parameters are grouped as a mission engineer sets them: orbit and date, array
   # configuration, battery, loads, and mission life.
   var"model"::Union{Nothing, System} = SatellitePowerMission.SatellitePowerSystem(; name=:SatellitePowerSystem)
-  __system::System = ReferenceMissionEndOfLife__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs")
+  __system::System = ReferenceMissionEndOfLifeTransient__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs")
 end
 
-function __dyad_base_analysis_spec(spec::ReferenceMissionEndOfLife__Spec)
+function __dyad_base_analysis_spec(spec::ReferenceMissionEndOfLifeTransient__Spec)
   overrides = Dict{SymbolicT, SymbolicT}()
   no_namespace_model = toggle_namespacing(spec.model, false)
   push!(overrides, no_namespace_model.mission_years => 5.0)
@@ -211,13 +211,13 @@ function __dyad_base_analysis_spec(spec::ReferenceMissionEndOfLife__Spec)
   )
 end
 
-function DyadInterface.run_analysis(spec::ReferenceMissionEndOfLife__Spec)
+function DyadInterface.run_analysis(spec::ReferenceMissionEndOfLifeTransient__Spec)
   run_analysis(__dyad_base_analysis_spec(spec))
 end
 
-function DyadInterface.setup_analysis(spec::ReferenceMissionEndOfLife__Spec; kwargs...)
+function DyadInterface.setup_analysis(spec::ReferenceMissionEndOfLifeTransient__Spec; kwargs...)
   DyadInterface.setup_analysis(__dyad_base_analysis_spec(spec); kwargs...)
 end
 
-ReferenceMissionEndOfLife(;kwargs...) = run_analysis(ReferenceMissionEndOfLife__Spec(;kwargs...))
-export ReferenceMissionEndOfLife, ReferenceMissionEndOfLife__Spec
+ReferenceMissionEndOfLifeTransient(;kwargs...) = run_analysis(ReferenceMissionEndOfLifeTransient__Spec(;kwargs...))
+export ReferenceMissionEndOfLifeTransient, ReferenceMissionEndOfLifeTransient__Spec

@@ -1,0 +1,62 @@
+"""
+Represents an ideal DC-DC converter with peak-power tracking, a battery and a constant load.
+
+The tracker keeps `log(i / v) - v / Vt` equal to `beta`, which is almost constant at the peak
+power point. The stored energy increases with the power that the load does not use. It stays
+between about 0.2 and `capacity`.
+"""
+component MPPTConverter
+  extends ElectricalComponents.Analog.Interfaces.OnePort
+  "Cell temperature. No equation uses this input."
+  T = RealInput() {^T}
+  "Thermal voltage of the photovoltaic module [V]"
+  Vt = RealInput() {^Vt}
+  "Value that the peak-power tracker holds"
+  parameter beta::Real
+  "Elementary charge [C]"
+  parameter q::Real = 1.602176634e-19
+  "Boltzmann constant [J/K]"
+  parameter K::Real = 1.380649e-23
+  "Constant load power [W]"
+  parameter hotel_load::Real = 50
+  "Stored energy at which charging stops"
+  parameter capacity::Real = 4
+  "Largest charge or discharge power [W]"
+  parameter power_rate::Real = 300
+  "Inverse of the thermal voltage [1/V]"
+  variable c::Real
+  "Energy in the battery"
+  variable stored_energy::Real
+  "Power into the battery [W]"
+  variable charge_power::Real
+relations
+  log(max(i / v, 0.1)) - c * v = beta
+  c = 1 / Vt
+  der(stored_energy) = charge_power
+  # The first limit stops discharge near empty, and the second stops charge near full.
+  charge_power = min(max(i * v - hotel_load, -power_rate * (tanh(10 * (stored_energy - 0.2)) + 1) / 2), power_rate * (tanh(10 * (-stored_energy + capacity)) + 1) / 2)
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/MPPTConverter.svg"},
+    "labels": [{"label": "$(instance)", "x": 300, "y": 1100, "rot": 0}]
+  },
+  "_links": {
+    "T": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 450, "y1": -50, "x2": 550, "y2": 50, "rot": 90},
+          "diagram": {"iconName": "default", "x1": 450, "y1": 0, "x2": 550, "y2": 100, "rot": 90}
+        }
+      }
+    },
+    "Vt": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 650, "y1": 950, "x2": 750, "y2": 1050, "rot": -90},
+          "diagram": {"iconName": "default", "x1": 650, "y1": 900, "x2": 750, "y2": 1000, "rot": -90}
+        }
+      }
+    }
+  }
+}
+end

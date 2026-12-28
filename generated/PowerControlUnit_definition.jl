@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    PowerControlUnit(; name, regulator_efficiency, max_charge_power, charge_taper, empty_band, __overrides)
 
-Power control and distribution unit with peak-power tracking.
+Controls the power between the array, the battery and the bus.
 
 The array regulator delivers the array's maximum-power-point power (times the
 regulator efficiency) to the bus. Surplus charges the battery up to its charge-rate
@@ -27,7 +27,7 @@ empty, the part of the load it cannot supply goes unserved.
 ## Connectors
 
  * `array_power` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
- * `battery` - Connection point on the spacecraft power bus.
+ * `battery` - Connects a unit to the spacecraft power bus.
 
 Anything that uses or stores power joins the bus with one wire. The flows at a
 junction add up to zero, so the power control unit always sees the total load, no
@@ -36,7 +36,7 @@ matter how many loads are connected.
 At mission level the bus trades watts, not volts and amps. The battery state of charge
 is the potential: like the voltage of a battery bus, every unit on the bus sees it.
 The circuit-level `SolarPanel` model has true electrical pins. ([`PowerBus`](@ref))
- * `bus` - Connection point on the spacecraft power bus.
+ * `bus` - Connects a unit to the spacecraft power bus.
 
 Anything that uses or stores power joins the bus with one wire. The flows at a
 junction add up to zero, so the power control unit always sees the total load, no

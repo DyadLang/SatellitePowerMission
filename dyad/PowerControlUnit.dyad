@@ -1,0 +1,84 @@
+"""
+Controls the power between the array, the battery and the bus.
+
+The array regulator delivers the array's maximum-power-point power (times the
+regulator efficiency) to the bus. Surplus charges the battery up to its charge-rate
+limit, with the charge current tapering to zero as the battery fills; whatever the
+battery cannot take is shunted. A deficit is drawn from the battery; if the battery is
+empty, the part of the load it cannot supply goes unserved.
+"""
+component PowerControlUnit
+  "Array power at the maximum power point [W]"
+  array_power = RealInput() {^array_power}
+  "Battery connection"
+  battery = PowerBus() {^battery}
+  "Spacecraft power bus: connect loads here"
+  bus = PowerBus() {^bus}
+  "Array regulator (MPPT) efficiency"
+  parameter regulator_efficiency::Real = 0.95
+  "Maximum battery charge power [W]"
+  parameter max_charge_power::Power = 80.0
+  "State-of-charge band over which charging tapers off near full charge"
+  parameter charge_taper::Real = 0.03
+  "State-of-charge band over which the battery stops supplying near empty"
+  parameter empty_band::Real = 0.01
+  "Total power requested by everything on the bus [W]"
+  variable load_demand::Power
+  "Load power actually supplied [W]"
+  variable load_served::Power
+  "Battery terminal power, positive when charging [W]"
+  variable battery_power::Power
+  "Array power dumped in the shunt regulator [W]"
+  variable shunt_power::Power
+  "Power from the array regulator onto the bus [W]"
+  variable bus_supply::Power
+  "Bus supply minus load demand [W]"
+  variable surplus::Power
+  "Fraction of the surplus the battery accepts (charge taper)"
+  variable charge_acceptance::Real
+  "Fraction of the deficit the battery can supply"
+  variable discharge_availability::Real
+relations
+  bus.soc = battery.soc
+  load_demand = -bus.power
+  battery_power = -battery.power
+  bus_supply = regulator_efficiency * array_power
+  surplus = bus_supply - load_demand
+  charge_acceptance = min(max((1 - battery.soc) / charge_taper, 0.0), 1.0)
+  discharge_availability = min(max(battery.soc / empty_band, 0.0), 1.0)
+  battery_power = ifelse(surplus > 0, min(surplus, max_charge_power) * charge_acceptance, surplus * discharge_availability)
+  load_served = ifelse(surplus > 0, load_demand, load_demand + surplus * (1 - discharge_availability))
+  shunt_power = ifelse(surplus > 0, surplus - battery_power, 0.0)
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMission/PowerControlUnit.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
+  },
+  "_links": {
+    "array_power": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 450, "x2": 100, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "battery": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 450, "x2": 1050, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 450, "x2": 1000, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "bus": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 450, "y1": 950, "x2": 550, "y2": 1050},
+          "diagram": {"iconName": "default", "x1": 450, "y1": 900, "x2": 550, "y2": 1000, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

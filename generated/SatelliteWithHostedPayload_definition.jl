@@ -7,7 +7,7 @@
 @doc Markdown.doc"""
    SatelliteWithHostedPayload(; name, altitude, sun_synchronous, ltdn_hours, inclination_deg, raan_deg, mission_start, epoch, pointing_mode, array_area, cell_efficiency, degradation_per_year, mission_years, regulator_efficiency, battery_capacity, battery_fade_per_year, max_charge_rate, initial_soc, bus_power, heater_power, payload_power, payload_duty, shed_soc, hosted_power, __overrides)
 
-The reference satellite with a customer's payload on board: the result of the live edit.
+Represents the reference satellite with a customer's payload on board.
 
 One new block and one new wire. Everything else is inherited from
 `SatellitePowerSystem`.

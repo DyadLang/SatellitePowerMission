@@ -184,7 +184,7 @@ export ReferenceMissionTransient__System
   var"maxiters"::Int = 0
   # Solve the model's linear algebraic loops inline during compilation. Turn this off if compilation fails because the equations have a cycle.
   var"inline_linear_sccs"::Bool = true
-  # Satellite electrical power system in its mission orbit: the mission-level model.
+  # Represents the power system of a satellite in its mission orbit.
   # 
   # The orbit (SatelliteToolbox.jl through `MissionOrbit`) drives the Sun geometry and
   # eclipses; the array pointing, solar array, array thermal model, power control unit,

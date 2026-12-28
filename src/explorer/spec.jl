@@ -1,13 +1,13 @@
-# What the Dyad analysis `MissionExplorerAnalysis` takes. The generated code refers to these
+# What the Dyad analysis `PartialMissionExplorerAnalysis` takes. The generated code refers to these
 # types, so this file is included before it.
 
 using DyadInterface: DyadInterface
 using ModelingToolkit: System
 using Symbolics: Symbolics
 
-abstract type AbstractMissionExplorerAnalysisSpec <: DyadInterface.AbstractAnalysisSpec end
+abstract type AbstractPartialMissionExplorerAnalysisSpec <: DyadInterface.AbstractAnalysisSpec end
 
-Base.@kwdef struct MissionExplorerAnalysisSpec{M} <: AbstractMissionExplorerAnalysisSpec
+Base.@kwdef struct PartialMissionExplorerAnalysisSpec{M} <: AbstractPartialMissionExplorerAnalysisSpec
     name::Symbol
     model::M
     port::Int = 8322

@@ -7,9 +7,9 @@
 @doc Markdown.doc"""
    AgedBatteryTwoPayloadsTest(; name, __overrides)
 
-The same hour with a battery that is 5 years old and two payloads on the bus.
+Tests a battery that is 5 years old, with two payloads on the bus and no sunlight.
 
-By hand: capacity left = 160 · 0.956⁵ = 127.76 Wh; the bus adds 25 W + 15 W = 40 W; energy
+Expected values: capacity left = 160 · 0.956⁵ = 127.76 Wh; the bus adds 25 W + 15 W = 40 W; energy
 taken = 40/0.95 = 42.11 Wh; final state of charge = 1 − 42.11/127.76 = 0.67044.
 """
 @component function AgedBatteryTwoPayloadsTest(; name = nothing, __overrides = Dict{String, Any}())

@@ -1,0 +1,47 @@
+"""
+Stores energy with separate charge and discharge efficiencies.
+
+Capacity fades with time in orbit: remaining capacity = capacity · (1 − fade)^years.
+The default leaves about 80 % after 5 years, the usual end-of-life definition for
+Li-ion cells. It is an assumption, not data for a specific cell.
+"""
+component Battery
+  "Connection to the power control unit"
+  terminal = PowerBus() {^terminal}
+  "Usable capacity at beginning of life [Wh]"
+  parameter capacity::Real = 160.0
+  "Capacity lost per year in orbit"
+  parameter fade_per_year::Real = 0.044
+  "Years in orbit (0 = beginning of life)"
+  parameter mission_years::Real = 0.0
+  "Charge efficiency"
+  parameter charge_efficiency::Real = 0.95
+  "Discharge efficiency"
+  parameter discharge_efficiency::Real = 0.95
+  "Initial state of charge"
+  parameter initial_soc::Real = 1.0
+  "Usable capacity at this age [Wh]"
+  final parameter remaining_capacity::Real = capacity * (1 - fade_per_year) ^ mission_years
+  "Stored energy [J]"
+  variable energy::Energy
+  "State of charge (0–1)"
+  variable soc::Real
+relations
+  initial energy = initial_soc * remaining_capacity * 3600
+  der(energy) = ifelse(terminal.power > 0, charge_efficiency * terminal.power, terminal.power / discharge_efficiency)
+  soc = energy / (remaining_capacity * 3600)
+  terminal.soc = soc
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/Battery.svg"}},
+  "_links": {
+    "terminal": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 450, "x2": 100, "y2": 550, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

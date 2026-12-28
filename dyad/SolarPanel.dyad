@@ -1,33 +1,103 @@
+"""
+Represents a solar panel in orbit with a photovoltaic module and a peak-power converter.
+
+The sensor gives the irradiance and the temperature along the orbit in
+`src/analysis/orbit_analysis.jl`.
+"""
 component SolarPanel
-    cell = PVCell() {^cell}
-    converter = DCDC_MPPT() {^converter}
-    i = ElectricalComponents.Analog.Sensors.CurrentSensor() {^i}
-    ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
-    temp = TempSensor() {^temp}
+  "Photovoltaic module"
+  cell = PVCell() {^cell}
+  "Peak-power converter with a battery"
+  converter = MPPTConverter() {^converter}
+  "Module current"
+  i = ElectricalComponents.Analog.Sensors.CurrentSensor() {^i}
+  "Electrical ground"
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+  "Irradiance and temperature along the orbit"
+  temp = TempSensor() {^temp}
 relations
-    connect(ground.g, cell.n, converter.n) {^spn1}
-    connect(cell.p, i.n) {^spn2}
-    connect(i.p, converter.p) {^spn3}
-    connect(cell.Vt, converter.Vt) {^spn4}
-    connect(temp.G_eff, cell.G) {^spn5}
-    connect(temp.T, cell.T_reading) {^spn6}
+  connect(ground.g, cell.n, converter.n) {^id6}
+  connect(cell.p, i.n) {^id7}
+  connect(i.p, converter.p) {^id8}
+  connect(cell.Vt, converter.Vt) {^id9}
+  connect(temp.G_eff, cell.G) {^id10}
+  connect(temp.T, cell.T_reading) {^id11}
 metadata {
-  "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/SolarPanel.svg"},
-    "labels": []
-  },
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SolarPanel.svg"}},
   "_links": {
-    "temp": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 60, "y1": 380, "x2": 200, "y2": 520, "rot": 0}}}},
-    "i": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 340, "y1": 200, "x2": 440, "y2": 300, "rot": 90}}}},
-    "ground": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 340, "y1": 640, "x2": 440, "y2": 740, "rot": 0}}}},
-    "converter": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 720, "y1": 380, "x2": 860, "y2": 520, "rot": 0}}}},
-    "cell": {"Dyad": {"placement": {"diagram": {"iconName": "default", "x1": 320, "y1": 380, "x2": 460, "y2": 520, "rot": 0}}}},
-    "spn1": {"Dyad": {"edges": [{"S": 1, "E": -1}, {"S": 2, "E": -1}, {"S": 3, "M": [{"x": 900, "y": 450}, {"x": 900, "y": 600}], "E": -1}], "junctions": [{"x": 390, "y": 600}], "renderStyle": "standard"}},
-    "spn2": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
-    "spn3": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 390, "y": 150}, {"x": 680, "y": 150}, {"x": 680, "y": 450}], "E": 2}], "renderStyle": "standard"}},
-    "spn4": {"Dyad": {"edges": [{"S": 1, "M": [{"x": 500, "y": 450}, {"x": 500, "y": 560}, {"x": 818, "y": 560}], "E": 2}], "renderStyle": "standard"}},
-    "spn5": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
-    "spn6": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}}
+    "cell": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 320, "y1": 380, "x2": 460, "y2": 520, "rot": 0}
+        }
+      }
+    },
+    "converter": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 720, "y1": 380, "x2": 860, "y2": 520, "rot": 0}
+        }
+      }
+    },
+    "i": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 340, "y1": 200, "x2": 440, "y2": 300, "rot": 90}
+        }
+      }
+    },
+    "ground": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 340, "y1": 640, "x2": 440, "y2": 740, "rot": 0}
+        }
+      }
+    },
+    "temp": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 60, "y1": 380, "x2": 200, "y2": 520, "rot": 0}
+        }
+      }
+    },
+    "id6": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "E": -1},
+          {"S": 2, "E": -1},
+          {"S": 3, "M": [{"x": 900, "y": 450}, {"x": 900, "y": 600}], "E": -1}
+        ],
+        "junctions": [{"x": 390, "y": 600}],
+        "renderStyle": "standard"
+      }
+    },
+    "id7": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "id8": {
+      "Dyad": {
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 390, "y": 150}, {"x": 680, "y": 150}, {"x": 680, "y": 450}],
+            "E": 2
+          }
+        ],
+        "renderStyle": "standard"
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 500, "y": 450}, {"x": 500, "y": 560}, {"x": 818, "y": 560}],
+            "E": 2
+          }
+        ],
+        "renderStyle": "standard"
+      }
+    },
+    "id10": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "id11": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}}
   }
 }
 end

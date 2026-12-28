@@ -1,0 +1,207 @@
+"""
+Represents the power system of a satellite in its mission orbit.
+
+The orbit (SatelliteToolbox.jl through `MissionOrbit`) drives the Sun geometry and
+eclipses; the array pointing, solar array, array thermal model, power control unit,
+battery and loads close the energy balance. Cumulative energies are integrated so
+per-orbit energy balances can be read directly from the solution.
+
+Every load joins the power bus (`pcu.bus`) with one wire, and the array and its thermal
+model share one heat connection.
+
+Parameters are grouped as a mission engineer sets them: orbit and date, array
+configuration, battery, loads, and mission life.
+"""
+component SatellitePowerSystem
+  orbit = MissionOrbit(altitude = altitude, sun_synchronous = sun_synchronous, ltdn_hours = ltdn_hours, inclination_deg = inclination_deg, raan_deg = raan_deg, mission_start = mission_start, epoch = epoch) {^orbit}
+  pointing = ArrayPointing(mode = pointing_mode) {^pointing}
+  array = SolarArray(area = array_area, efficiency = cell_efficiency, degradation_per_year = degradation_per_year, mission_years = mission_years) {^array}
+  thermal = ArrayThermal(area = array_area, back_exposure = ifelse(pointing_mode > 2.5, 0.0, 1.0)) {^thermal}
+  pcu = PowerControlUnit(regulator_efficiency = regulator_efficiency, max_charge_power = max_charge_rate * battery_capacity) {^pcu}
+  battery = Battery(capacity = battery_capacity, fade_per_year = battery_fade_per_year, mission_years = mission_years, initial_soc = initial_soc) {^battery}
+  loads = PowerLoads(bus_power = bus_power, heater_power = heater_power, payload_power = payload_power, payload_duty = payload_duty, shed_soc = shed_soc) {^loads}
+  "Mean altitude [m]"
+  parameter altitude::Real = 550e3
+  "Sun-synchronous orbit (1) or explicit inclination (0)"
+  parameter sun_synchronous::Real = 1
+  "Local time of the descending node, hours (sun-synchronous)"
+  parameter ltdn_hours::Real = 10.5
+  "Inclination in degrees (when not sun-synchronous)"
+  parameter inclination_deg::Real = 51.6
+  "Node in degrees at mission start (when not sun-synchronous)"
+  parameter raan_deg::Real = 0.0
+  "Mission start, Julian date (UTC)"
+  parameter mission_start::Real = 2461041.5
+  "Date being simulated, Julian date (UTC)"
+  parameter epoch::Real = 2461041.5
+  "Array pointing mode (see ArrayPointing)"
+  parameter pointing_mode::Real = 2
+  "Solar array area [m²]"
+  parameter array_area::Real = 0.6
+  "Cell efficiency at beginning of life"
+  parameter cell_efficiency::Real = 0.295
+  "Array power degradation per year"
+  parameter degradation_per_year::Real = 0.0275
+  "Years in orbit at the simulated date (0 = beginning of life)"
+  parameter mission_years::Real = 0.0
+  "Array regulator efficiency"
+  parameter regulator_efficiency::Real = 0.95
+  "Battery usable capacity at beginning of life [Wh]"
+  parameter battery_capacity::Real = 160.0
+  "Battery capacity lost per year"
+  parameter battery_fade_per_year::Real = 0.044
+  "Maximum charge rate, as a fraction of capacity per hour (C-rate)"
+  parameter max_charge_rate::Real = 0.5
+  "Battery state of charge at the start of the simulation"
+  parameter initial_soc::Real = 1.0
+  "Bus housekeeping power [W]"
+  parameter bus_power::Real = 45.0
+  "Eclipse heater power [W]"
+  parameter heater_power::Real = 10.0
+  "Payload power while operating [W]"
+  parameter payload_power::Real = 90.0
+  "Payload duty cycle in sunlight"
+  parameter payload_duty::Real = 0.35
+  "State of charge below which the payload is shed"
+  parameter shed_soc::Real = 0.5
+  "Cumulative array energy at the maximum power point [J]"
+  variable array_energy::Real
+  "Cumulative load energy requested [J]"
+  variable load_energy_requested::Real
+  "Cumulative load energy supplied [J]"
+  variable load_energy_served::Real
+  "Cumulative payload energy the mission plan asked for [J]"
+  variable payload_energy_requested::Real
+  "Cumulative payload energy after load shedding [J]"
+  variable payload_energy_enabled::Real
+  "Cumulative energy dumped in the shunt [J]"
+  variable shunt_energy::Real
+relations
+  connect(orbit.sun_x, pointing.sun_x) {^id8}
+  connect(orbit.sun_y, pointing.sun_y) {^id9}
+  connect(orbit.sun_z, pointing.sun_z) {^id10}
+  connect(pointing.cos_incidence, array.cos_incidence) {^id11}
+  connect(orbit.flux_ratio, array.flux_ratio) {^id12}
+  connect(orbit.sunlit, array.sunlit, thermal.sunlit, loads.sunlit) {^id13}
+  connect(array.heat, thermal.heat) {^id14}
+  connect(array.power, pcu.array_power) {^id15}
+  connect(pcu.bus, loads.bus) {^id16}
+  connect(pcu.battery, battery.terminal) {^id17}
+  initial array_energy = 0
+  initial load_energy_requested = 0
+  initial load_energy_served = 0
+  initial payload_energy_requested = 0
+  initial payload_energy_enabled = 0
+  initial shunt_energy = 0
+  der(array_energy) = array.power
+  der(load_energy_requested) = pcu.load_demand
+  der(load_energy_served) = pcu.load_served
+  der(payload_energy_requested) = loads.payload_request
+  der(payload_energy_enabled) = loads.payload_enabled
+  der(shunt_energy) = pcu.shunt_power
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SatellitePowerSystem.svg"}},
+  "_links": {
+    "orbit": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 40, "y1": 225, "x2": 160, "y2": 345, "rot": 0}
+        }
+      }
+    },
+    "pointing": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 260, "y1": 70, "x2": 380, "y2": 190, "rot": 0}
+        }
+      }
+    },
+    "array": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 460, "y1": 230, "x2": 580, "y2": 350, "rot": 0}
+        }
+      }
+    },
+    "thermal": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 460, "y1": 470, "x2": 580, "y2": 590, "rot": 0}
+        }
+      }
+    },
+    "pcu": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 680, "y1": 230, "x2": 800, "y2": 350, "rot": 0}
+        }
+      }
+    },
+    "battery": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 860, "y1": 230, "x2": 980, "y2": 350, "rot": 0}
+        }
+      }
+    },
+    "loads": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 680, "y1": 470, "x2": 800, "y2": 590, "rot": 0}
+        }
+      }
+    },
+    "id8": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 190, "y": 237}, {"x": 190, "y": 100}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 210, "y": 256.2}, {"x": 210, "y": 130}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id10": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 230, "y": 275.4}, {"x": 230, "y": 160}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id11": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 420, "y": 130}, {"x": 420, "y": 254}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id12": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 300, "y": 294.6}, {"x": 300, "y": 284}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id13": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "E": -1},
+          {"S": -1, "M": [{"x": 250, "y": 314}], "E": 2},
+          {"S": -1, "E": -2},
+          {"S": -2, "E": 3},
+          {
+            "S": -2,
+            "M": [{"x": 250, "y": 640}, {"x": 640, "y": 640}, {"x": 640, "y": 530}],
+            "E": 4
+          }
+        ],
+        "junctions": [{"x": 250, "y": 313.8}, {"x": 250, "y": 530}],
+        "renderStyle": "standard"
+      }
+    },
+    "id14": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "id15": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "id16": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}},
+    "id17": {"Dyad": {"edges": [{"S": 1, "E": 2}], "renderStyle": "standard"}}
+  }
+}
+end

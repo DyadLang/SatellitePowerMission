@@ -1,59 +1,63 @@
-# A type alias for a function that takes a real and returns a real
-# 
-# This is used to define the type of the interpolators that are used in
-# the temperature sensor model.
-type RealInterpolator = func(::Real)::Real
+"""
+Computes the irradiance and the temperature of a solar panel along a fixed orbit.
 
-# Temperature sensor model
-# 
-# This temperature sensor uses the hardcoded orbital parameters in the module
-# to compute the temperature on a solar panel at a given time in the orbit.
-# For this to work the module defining this must have two 1-argument callables
-# `theta_interp` and `sunlight_interp`.
-#
-# Some notes I have from writing this:
-# - `using SatellitePowerMission: theta_interp(::Real)::Real` as suggested in the Dyad docs fails, \
-#   it's a lex and/or parse error but does not give me more information than that.
-# - How do I declare a variable as output or input?  Do I really have to create a connector specifically for this?
-#   - Following on this, can connectors be nested?
-# - The lack of comments is pretty annoying.
+The module must define the functions `theta_interp` and `sunlight_interp` before this component.
+They come from `src/analysis/orbit_analysis.jl`. The temperature is the equilibrium value, and
+not lower than 125 K.
+"""
 component TempSensor
-    # solar irradiance at LEO orbit [W/m^2]
-    parameter G::Real = 1361
-    # solar panel area [m^2]
-    parameter A::Real = 5
-    # reference temperature [K]
-    parameter T_ref::Real = 300
-    # absorptivity of panel
-    parameter α::Real = 0.9
-    # emissivity of panel
-    parameter ϵ::Real = 0.8
-    # Stefan-Boltzmann constant [W/(m^2*K^4)]
-    parameter σ::Real = 5.67e-8
-    # Interpolator for the angle between the solar panel normal and the Sun direction
-    parameter theta::RealInterpolator = theta_interp
-    # Interpolator for the sunlight intensity (0 to 1)
-    parameter sunlight::RealInterpolator = sunlight_interp
-
-    # Effective irradiance at solar panel [W/m^2]
-    G_eff = RealOutput() {^G_eff}
-    # Panel temperature [K]
-    T = RealOutput() {^T}
-    time = RealInput() {^time}
+  "Time in the orbit data"
+  time = RealInput() {^time}
+  "Irradiance along the panel normal [W/m²]"
+  G_eff = RealOutput() {^G_eff}
+  "Panel temperature [K]"
+  T = RealOutput() {^T}
+  "Solar irradiance in low Earth orbit [W/m²]"
+  parameter G::Real = 1361
+  "Panel area [m²]"
+  parameter A::Real = 5
+  "Reference temperature [K]"
+  parameter T_ref::Real = 300
+  "Solar absorptivity of the panel"
+  parameter alpha::Real = 0.9
+  "Infrared emissivity of the panel"
+  parameter epsilon::Real = 0.8
+  "Stefan-Boltzmann constant [W/(m²·K⁴)]"
+  parameter sigma::Real = 5.67e-8
+  "Angle between the panel normal and the Sun, as a function of time [rad]"
+  parameter theta::RealInterpolator = theta_interp
+  "Sunlight from 0 to 1, as a function of time"
+  parameter sunlight::RealInterpolator = sunlight_interp
 relations
-    # Compute the effective solar irradiance
-    G_eff = max(G * cos(theta(time)) * sunlight(time), 0)
-    # Compute the temperature
-    T = max(((α * G_eff)/(ϵ * σ))^(1/4), 125)
+  G_eff = max(G * cos(theta(time)) * sunlight(time), 0)
+  T = max(((alpha * G_eff) / (epsilon * sigma)) ^ (1 / 4), 125)
 metadata {
-  "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/TempSensor.svg"},
-    "labels": []
-  },
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/TempSensor.svg"}},
   "_links": {
-    "time": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550}}}},
-    "G_eff": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 250, "x2": 1050, "y2": 350}}}},
-    "T": {"Dyad": {"placement": {"icon": {"x1": 950, "y1": 650, "x2": 1050, "y2": 750}}}}
+    "time": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 450, "x2": 50, "y2": 550},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 450, "x2": 100, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "G_eff": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 250, "x2": 1050, "y2": 350},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 250, "x2": 1000, "y2": 350, "rot": 0}
+        }
+      }
+    },
+    "T": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": 950, "y1": 650, "x2": 1050, "y2": 750},
+          "diagram": {"iconName": "default", "x1": 900, "y1": 650, "x2": 1000, "y2": 750, "rot": 0}
+        }
+      }
+    }
   }
 }
 end

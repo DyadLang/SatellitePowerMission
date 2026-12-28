@@ -1,33 +1,61 @@
+"""
+Computes the power of a solar panel from its area, efficiency and equilibrium temperature.
+
+The panel has no heat capacity: its temperature follows the sunlight immediately.
+"""
 component SolarPanelSimple
-    variable G_eff::Real
-    variable T::Temperature
-    variable η::Real
-    variable P::Real
-
-    parameter G::Real = 1361
-    parameter A::Real = 5
-    parameter η_ref ::Real = 0.3
-    parameter T_ref::Temperature = 300
-    parameter β::Real = 0.004
-    parameter α::Real = 0.9
-    parameter ϵ::Real = 0.8
-    parameter σ::Real = 5.67e-8
-
-    θ = RealInput() {^θ}
-    in_sunlight = RealInput() {^in_sunlight}
+  "Angle between the panel normal and the Sun [rad]"
+  theta = RealInput() {^theta}
+  "Sunlight: 1 in the Sun, 0 in shadow"
+  in_sunlight = RealInput() {^in_sunlight}
+  "Solar irradiance in low Earth orbit [W/m²]"
+  parameter G::Real = 1361
+  "Panel area [m²]"
+  parameter A::Real = 5
+  "Efficiency at the reference temperature"
+  parameter eta_ref::Real = 0.3
+  "Reference temperature [K]"
+  parameter T_ref::Temperature = 300
+  "Relative decrease of efficiency per kelvin"
+  parameter beta::Real = 0.004
+  "Solar absorptivity of the panel"
+  parameter alpha::Real = 0.9
+  "Infrared emissivity of the panel"
+  parameter epsilon::Real = 0.8
+  "Stefan-Boltzmann constant [W/(m²·K⁴)]"
+  parameter sigma::Real = 5.67e-8
+  "Irradiance along the panel normal [W/m²]"
+  variable G_eff::Real
+  "Panel temperature [K]"
+  variable T::Temperature
+  "Efficiency at the panel temperature"
+  variable eta::Real
+  "Electrical power [W]"
+  variable P::Real
 relations
-    T = ((α * G_eff)/(ϵ * σ))^(1/4)
-    G_eff = max(G * cos(θ) * in_sunlight, 0)
-    η = η_ref*(1 - β*(T - T_ref))
-    P = G_eff * A * η
+  T = ((alpha * G_eff) / (epsilon * sigma)) ^ (1 / 4)
+  G_eff = max(G * cos(theta) * in_sunlight, 0)
+  eta = eta_ref * (1 - beta * (T - T_ref))
+  P = G_eff * A * eta
 metadata {
-  "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/SolarPanel.svg"},
-    "labels": []
-  },
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SolarPanelSimple.svg"}},
   "_links": {
-    "θ": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 250, "x2": 50, "y2": 350}}}},
-    "in_sunlight": {"Dyad": {"placement": {"icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750}}}}
+    "theta": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 250, "x2": 50, "y2": 350},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 250, "x2": 100, "y2": 350, "rot": 0}
+        }
+      }
+    },
+    "in_sunlight": {
+      "Dyad": {
+        "placement": {
+          "icon": {"x1": -50, "y1": 650, "x2": 50, "y2": 750},
+          "diagram": {"iconName": "default", "x1": 0, "y1": 650, "x2": 100, "y2": 750, "rot": 0}
+        }
+      }
+    }
   }
 }
 end

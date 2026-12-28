@@ -5,25 +5,30 @@
 
 
 @doc Markdown.doc"""
-   PVCell(; name, Rs, Rp, T, Gn, ipv_n, Ki, a, Ns, Vocn, Iscn, Kv, k, q, __overrides)
+   PVCell(; name, Rs, Rp, T, Gn, ipv_n, Ki, a, Ns, V_ocn, I_scn, Kv, k, q, __overrides)
+
+Represents a photovoltaic module with a single-diode model.
+
+The irradiance and the temperature are inputs. The output `Vt` is the thermal voltage, which the
+peak-power tracker needs. `delta_T` is the nominal temperature minus the temperature input.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `Rs`         |                          | --  |   0.221 |
-| `Rp`         |                          | --  |   415.405 |
-| `T`         |                          | --  |   300.15 |
-| `Gn`         |                          | --  |   1000 |
-| `ipv_n`         |                          | --  |   8.214 |
-| `Ki`         |                          | --  |   0.0032 |
-| `a`         |                          | --  |   1.3 |
-| `Ns`         |                          | --  |   54 |
-| `Vocn`         |                          | --  |   32.9 |
-| `Iscn`         |                          | --  |   8.21 |
-| `Kv`         |                          | --  |   -0.123 |
-| `k`         |                          | --  |   1.380649e-23 |
-| `q`         |                          | --  |   1.602176634e-19 |
+| `Rs`         | Series resistance [ohm]                         | --  |   0.221 |
+| `Rp`         | Parallel resistance [ohm]                         | --  |   415.405 |
+| `T`         | Nominal cell temperature [K]                         | --  |   300.15 |
+| `Gn`         | Nominal irradiance [W/m²]                         | --  |   1000 |
+| `ipv_n`         | Light-generated current at nominal conditions [A]                         | --  |   8.214 |
+| `Ki`         | Temperature coefficient of the short-circuit current [A/K]                         | --  |   0.0032 |
+| `a`         | Diode ideality factor                         | --  |   1.3 |
+| `Ns`         | Number of cells in series                         | --  |   54 |
+| `V_ocn`         | Nominal open-circuit voltage [V]                         | --  |   32.9 |
+| `I_scn`         | Nominal short-circuit current [A]                         | --  |   8.21 |
+| `Kv`         | Temperature coefficient of the open-circuit voltage [V/K]                         | --  |   -0.123 |
+| `k`         | Boltzmann constant [J/K]                         | --  |   1.380649e-23 |
+| `q`         | Elementary charge [C]                         | --  |   1.602176634e-19 |
 
 ## Connectors
 
@@ -37,13 +42,13 @@
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `ΔT`         |                          | --  |
-| `ipv`         |                          | --  |
-| `i0`         |                          | --  |
-| `rolloff`         |                          | --  |
-| `over_v`         |                          | --  |
+| `delta_T`         | Nominal temperature minus cell temperature [K]                         | --  |
+| `ipv`         | Light-generated current [A]                         | --  |
+| `i0`         | Diode saturation current [A]                         | --  |
+| `rolloff`         | Exponential term of the diode equation                         | --  |
+| `over_v`         | Smooth limit that stops the current above the open-circuit voltage (0 to 1)                         | --  |
 """
-@component function PVCell(; name = nothing, var"Rs"=0.221, var"Rp"=415.405, var"T"=300.15, var"Gn"=Float64(1000), var"ipv_n"=8.214, var"Ki"=0.0032, var"a"=1.3, var"Ns"=Float64(54), var"Vocn"=32.9, var"Iscn"=8.21, var"Kv"=-0.123, var"k"=1.380649e-23, var"q"=1.602176634e-19, __overrides = Dict{String, Any}())
+@component function PVCell(; name = nothing, var"Rs"=0.221, var"Rp"=415.405, var"T"=300.15, var"Gn"=Float64(1000), var"ipv_n"=8.214, var"Ki"=0.0032, var"a"=1.3, var"Ns"=Float64(54), var"V_ocn"=32.9, var"I_scn"=8.21, var"Kv"=-0.123, var"k"=1.380649e-23, var"q"=1.602176634e-19, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -70,8 +75,8 @@
   haskey(__overrides, "Ki") && (Ki = pop!(__overrides, "Ki"))
   haskey(__overrides, "a") && (a = pop!(__overrides, "a"))
   haskey(__overrides, "Ns") && (Ns = pop!(__overrides, "Ns"))
-  haskey(__overrides, "Vocn") && (Vocn = pop!(__overrides, "Vocn"))
-  haskey(__overrides, "Iscn") && (Iscn = pop!(__overrides, "Iscn"))
+  haskey(__overrides, "V_ocn") && (V_ocn = pop!(__overrides, "V_ocn"))
+  haskey(__overrides, "I_scn") && (I_scn = pop!(__overrides, "I_scn"))
   haskey(__overrides, "Kv") && (Kv = pop!(__overrides, "Kv"))
   haskey(__overrides, "k") && (k = pop!(__overrides, "k"))
   haskey(__overrides, "q") && (q = pop!(__overrides, "q"))
@@ -90,43 +95,43 @@
 
   ### Symbolic Parameters
   __local__Rs = Rs
-  append!(__params, @parameters (Rs::Real))
+  append!(__params, @parameters (Rs::Real), [description = "Series resistance [ohm]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Rs, __local__Rs)
   __local__Rp = Rp
-  append!(__params, @parameters (Rp::Real))
+  append!(__params, @parameters (Rp::Real), [description = "Parallel resistance [ohm]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Rp, __local__Rp)
   __local__T = T
-  append!(__params, @parameters (T::Real))
+  append!(__params, @parameters (T::Real), [description = "Nominal cell temperature [K]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, T, __local__T)
   __local__Gn = Gn
-  append!(__params, @parameters (Gn::Real))
+  append!(__params, @parameters (Gn::Real), [description = "Nominal irradiance [W/m²]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Gn, __local__Gn)
   __local__ipv_n = ipv_n
-  append!(__params, @parameters (ipv_n::Real))
+  append!(__params, @parameters (ipv_n::Real), [description = "Light-generated current at nominal conditions [A]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, ipv_n, __local__ipv_n)
   __local__Ki = Ki
-  append!(__params, @parameters (Ki::Real))
+  append!(__params, @parameters (Ki::Real), [description = "Temperature coefficient of the short-circuit current [A/K]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ki, __local__Ki)
   __local__a = a
-  append!(__params, @parameters (a::Real))
+  append!(__params, @parameters (a::Real), [description = "Diode ideality factor"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, a, __local__a)
   __local__Ns = Ns
-  append!(__params, @parameters (Ns::Real))
+  append!(__params, @parameters (Ns::Real), [description = "Number of cells in series"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ns, __local__Ns)
-  __local__Vocn = Vocn
-  append!(__params, @parameters (Vocn::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, Vocn, __local__Vocn)
-  __local__Iscn = Iscn
-  append!(__params, @parameters (Iscn::Real))
-  __dyad_seed_parameter!(__initial_conditions, __bindings, Iscn, __local__Iscn)
+  __local__V_ocn = V_ocn
+  append!(__params, @parameters (V_ocn::Real), [description = "Nominal open-circuit voltage [V]"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, V_ocn, __local__V_ocn)
+  __local__I_scn = I_scn
+  append!(__params, @parameters (I_scn::Real), [description = "Nominal short-circuit current [A]"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, I_scn, __local__I_scn)
   __local__Kv = Kv
-  append!(__params, @parameters (Kv::Real))
+  append!(__params, @parameters (Kv::Real), [description = "Temperature coefficient of the open-circuit voltage [V/K]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Kv, __local__Kv)
   __local__k = k
-  append!(__params, @parameters (k::Real))
+  append!(__params, @parameters (k::Real), [description = "Boltzmann constant [J/K]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, k, __local__k)
   __local__q = q
-  append!(__params, @parameters (q::Real))
+  append!(__params, @parameters (q::Real), [description = "Elementary charge [C]"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, q, __local__q)
 
   ### Final Parameters (assignments)
@@ -137,16 +142,16 @@
   append!(__vars, @variables (Vt(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (ΔT(t)::Real))
-  append!(__vars, @variables (ipv(t)::Real))
-  append!(__vars, @variables (i0(t)::Real))
-  append!(__vars, @variables (rolloff(t)::Real))
-  append!(__vars, @variables (over_v(t)::Real))
+  append!(__vars, @variables (delta_T(t)::Real), [description = "Nominal temperature minus cell temperature [K]"])
+  append!(__vars, @variables (ipv(t)::Real), [description = "Light-generated current [A]"])
+  append!(__vars, @variables (i0(t)::Real), [description = "Diode saturation current [A]"])
+  append!(__vars, @variables (rolloff(t)::Real), [description = "Exponential term of the diode equation"])
+  append!(__vars, @variables (over_v(t)::Real), [description = "Smooth limit that stops the current above the open-circuit voltage (0 to 1)"])
 
   ### Variables (assignments)
-  __ovr_ΔT = pop!(__overrides, "ΔT", nothing); isnothing(__ovr_ΔT) || push!(__eqs, ΔT ~ __ovr_ΔT)
-  __ovr_ΔT__initial = pop!(__overrides, "ΔT.initial", nothing); isnothing(__ovr_ΔT__initial) || (__initial_conditions[ΔT] = __ovr_ΔT__initial)
-  __ovr_ΔT__guess = pop!(__overrides, "ΔT.guess", nothing)
+  __ovr_delta_T = pop!(__overrides, "delta_T", nothing); isnothing(__ovr_delta_T) || push!(__eqs, delta_T ~ __ovr_delta_T)
+  __ovr_delta_T__initial = pop!(__overrides, "delta_T.initial", nothing); isnothing(__ovr_delta_T__initial) || (__initial_conditions[delta_T] = __ovr_delta_T__initial)
+  __ovr_delta_T__guess = pop!(__overrides, "delta_T.guess", nothing)
   __ovr_ipv = pop!(__overrides, "ipv", nothing); isnothing(__ovr_ipv) || push!(__eqs, ipv ~ __ovr_ipv)
   __ovr_ipv__initial = pop!(__overrides, "ipv.initial", nothing); isnothing(__ovr_ipv__initial) || (__initial_conditions[ipv] = __ovr_ipv__initial)
   __ovr_ipv__guess = pop!(__overrides, "ipv.guess", nothing)
@@ -177,7 +182,7 @@
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
 
   ### Guesses
-  isnothing(__ovr_ΔT__guess) || (__guesses[ΔT] = __ovr_ΔT__guess)
+  isnothing(__ovr_delta_T__guess) || (__guesses[delta_T] = __ovr_delta_T__guess)
   isnothing(__ovr_ipv__guess) || (__guesses[ipv] = __ovr_ipv__guess)
   isnothing(__ovr_i0__guess) || (__guesses[i0] = __ovr_i0__guess)
   isnothing(__ovr_rolloff__guess) || (__guesses[rolloff] = __ovr_rolloff__guess)
@@ -189,13 +194,13 @@
   __assertions = []
 
   ### Equations
-  push!(__eqs, ΔT ~ T - T_reading)
-  push!(__eqs, ipv ~ G / Gn * (ipv_n + Ki * ΔT))
-  push!(__eqs, Vt ~ Ns * (T + ΔT) * k / q)
-  push!(__eqs, i0 ~ (Iscn + Ki * ΔT) / (exp((Vocn + Kv * ΔT) / (a * Vt)) - 1))
+  push!(__eqs, delta_T ~ T - T_reading)
+  push!(__eqs, ipv ~ G / Gn * (ipv_n + Ki * delta_T))
+  push!(__eqs, Vt ~ Ns * (T + delta_T) * k / q)
+  push!(__eqs, i0 ~ (I_scn + Ki * delta_T) / (exp((V_ocn + Kv * delta_T) / (a * Vt)) - 1))
   push!(__eqs, rolloff ~ (exp((V.v + Rs * Im.i) / (Vt * a)) - 1))
   push!(__eqs, Im.I ~ max(ipv - i0 * rolloff - (V.v + Rs * Im.I) / Rp, 0) * (1 - over_v))
-  push!(__eqs, over_v ~ (tanh(2 * (V.v - Vocn)) + 1) / 2)
+  push!(__eqs, over_v ~ (tanh(2 * (V.v - V_ocn)) + 1) / 2)
   push!(__eqs, connect(Im.n, p, V.p))
   push!(__eqs, connect(V.n, Im.p, n))
 
