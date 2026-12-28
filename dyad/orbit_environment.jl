@@ -35,8 +35,12 @@ const EARTH_MU = 3.986004418e14
 _ephvalue(x::Real) = Float64(x)
 _ephvalue(x::ForwardDiff.Dual) = _ephvalue(ForwardDiff.value(x))
 
-const _J2Propagator = typeof(Propagators.init(Val(:J2),
-    KeplerianElements(2.4610415e6, 6.9e6, 0.001, 1.7, 0.0, 0.0, 0.0)))
+const _J2Propagator = typeof(
+    Propagators.init(
+        Val(:J2),
+        KeplerianElements(2.4610415e6, 6.9e6, 0.001, 1.7, 0.0, 0.0, 0.0)
+    )
+)
 
 # ── Ephemeris object ─────────────────────────────────────────────────────────────
 
@@ -66,12 +70,16 @@ Build the SatelliteToolbox J2 propagator for the given mean Keplerian elements
 """
 function prepare_orbit_ephemeris(a, e, i, raan, argp, nu, epoch_jd)
     jd = _ephvalue(epoch_jd)
-    orb = KeplerianElements(jd, _ephvalue(a), _ephvalue(e), _ephvalue(i),
-        _ephvalue(raan), _ephvalue(argp), _ephvalue(nu))
-    OrbitEphemeris(Propagators.init(Val(:J2), orb), jd, NaN, ntuple(_ -> NaN, 8))
+    orb = KeplerianElements(
+        jd, _ephvalue(a), _ephvalue(e), _ephvalue(i),
+        _ephvalue(raan), _ephvalue(argp), _ephvalue(nu)
+    )
+    return OrbitEphemeris(Propagators.init(Val(:J2), orb), jd, NaN, ntuple(_ -> NaN, 8))
 end
-@register_symbolic prepare_orbit_ephemeris(a::Real, e::Real, i::Real, raan::Real,
-    argp::Real, nu::Real, epoch_jd::Real)::OrbitEphemeris
+@register_symbolic prepare_orbit_ephemeris(
+    a::Real, e::Real, i::Real, raan::Real,
+    argp::Real, nu::Real, epoch_jd::Real
+)::OrbitEphemeris
 
 """
     shadow_fraction(r_sat, r_sun)
@@ -86,7 +94,7 @@ function shadow_fraction(r_sat, r_sun)
     rs, dd = norm(r_sat), norm(d)
     a = asin(min(SOLAR_RADIUS / dd, 1.0))   # apparent radius of the Sun
     b = asin(min(EARTH_RADIUS / rs, 1.0))   # apparent radius of the Earth
-    c = acos(clamp(dot(-r_sat, d) / (rs * dd), -1.0, 1.0)) # angle between their centres
+    c = acos(clamp(dot(-r_sat, d) / (rs * dd), -1.0, 1.0)) # angle between their centers
     c >= a + b && return 1.0                # no overlap: full sunlight
     c <= b - a && return 0.0                # Sun disk fully behind the Earth: umbra
     if c <= a - b                           # Earth disk inside the Sun disk (not in LEO)
@@ -95,7 +103,7 @@ function shadow_fraction(r_sat, r_sun)
     x = (c^2 + a^2 - b^2) / (2c)
     y = sqrt(max(a^2 - x^2, 0.0))
     overlap = a^2 * acos(clamp(x / a, -1.0, 1.0)) +
-              b^2 * acos(clamp((c - x) / b, -1.0, 1.0)) - c * y
+        b^2 * acos(clamp((c - x) / b, -1.0, 1.0)) - c * y
     return clamp(1.0 - overlap / (π * a^2), 0.0, 1.0)
 end
 
@@ -122,12 +130,14 @@ function orbit_geometry(eph::OrbitEphemeris, time)
     ẑ = -r / norm(r)            # nadir
     ŷ = -h / norm(h)            # negative orbit normal
     x̂ = cross(ŷ, ẑ)             # completes the right-handed triad (≈ velocity)
-    vals = (dot(ŝ, x̂), dot(ŝ, ŷ), dot(ŝ, ẑ),
+    vals = (
+        dot(ŝ, x̂), dot(ŝ, ŷ), dot(ŝ, ẑ),
         shadow_fraction(r, s),
         asin(clamp(dot(h / norm(h), ŝ), -1.0, 1.0)),
         (ASTRONOMICAL_UNIT / norm(s))^2,
         norm(r) - EARTH_RADIUS,
-        dot(ŝ, ẑ))
+        dot(ŝ, ẑ),
+    )
     eph.last_time = τ
     eph.last_values = vals
     return vals
@@ -145,7 +155,9 @@ Inclination [rad] that makes an orbit with semi-major axis `a` [m] and eccentric
 `e` sun-synchronous under J2 (SatelliteToolbox / SatelliteAnalysis).
 """
 function sun_synchronous_inclination(a, e = 0.0)
-    i, converged = sun_sync_orbit_inclination(_ephvalue(a), _ephvalue(e); no_warnings = true)
+    i, converged = sun_sync_orbit_inclination(
+        _ephvalue(a), _ephvalue(e); no_warnings = true
+    )
     converged || error("No sun-synchronous inclination exists for a = $(a) m, e = $(e)")
     return i
 end
@@ -157,8 +169,9 @@ end
 Right ascension of the ascending node [rad] that puts the descending node at local
 time `ltdn_hours` (e.g. 10.5 for 10:30) on Julian date `jd` (SatelliteToolbox).
 """
-raan_from_ltdn(ltdn_hours, jd) =
-    SatelliteToolbox.ltdn_to_raan(_ephvalue(ltdn_hours), _ephvalue(jd))
+function raan_from_ltdn(ltdn_hours, jd)
+    return SatelliteToolbox.ltdn_to_raan(_ephvalue(ltdn_hours), _ephvalue(jd))
+end
 @register_symbolic raan_from_ltdn(ltdn_hours::Real, jd::Real)
 
 """
@@ -166,8 +179,9 @@ raan_from_ltdn(ltdn_hours, jd) =
 
 Secular J2 drift of the ascending node [rad/s] (SatelliteToolbox).
 """
-raan_drift_rate(a, e, i) =
-    SatelliteToolbox.raan_time_derivative(_ephvalue(a), _ephvalue(e), _ephvalue(i))
+function raan_drift_rate(a, e, i)
+    return SatelliteToolbox.raan_time_derivative(_ephvalue(a), _ephvalue(e), _ephvalue(i))
+end
 @register_symbolic raan_drift_rate(a::Real, e::Real, i::Real)
 
 """
@@ -186,25 +200,30 @@ orbital_period_s(a) = 2π * sqrt(a^3 / EARTH_MU)
 Orbit and Sun environment of a satellite, computed with SatelliteToolbox.jl. See
 `dyad/MissionOrbit.dyad` for the interface documentation.
 """
-function OrbitEnvironment(; name,
-        semi_major_axis = EARTH_RADIUS + 550e3, eccentricity = 0.001,
+function OrbitEnvironment(;
+        name,
+        semi_major_axis = EARTH_RADIUS + 550.0e3, eccentricity = 0.001,
         inclination = deg2rad(97.6), raan = 0.0, arg_perigee = 0.0,
-        true_anomaly = 0.0, epoch = 2.4610415e6)
+        true_anomaly = 0.0, epoch = 2.4610415e6
+    )
     vars = @variables begin
         sun_x(t), [output = true, description = "Sun unit vector, along-track (LVLH x)"]
         sun_y(t), [output = true, description = "Sun unit vector, −orbit normal (LVLH y)"]
         sun_z(t), [output = true, description = "Sun unit vector, nadir (LVLH z)"]
-        sunlit(t), [output = true, description = "Visible fraction of the Sun (0 umbra … 1 full Sun)"]
+        sunlit(t),
+            [output = true, description = "Visible fraction of the Sun (0 to 1)"]
         beta(t), [output = true, description = "Beta angle [rad]"]
         flux_ratio(t), [output = true, description = "Solar flux relative to 1 AU"]
-        altitude(t), [output = true, description = "Altitude above the equatorial radius [m]"]
+        altitude(t),
+            [output = true, description = "Altitude above the equatorial radius [m]"]
         nadir_sun_cos(t), [output = true, description = "Cosine of the nadir–Sun angle"]
     end
     pars = @parameters begin
         (semi_major_axis = semi_major_axis), [description = "Semi-major axis [m]"]
         (eccentricity = eccentricity), [description = "Eccentricity"]
         (inclination = inclination), [description = "Inclination [rad]"]
-        (raan = raan), [description = "Right ascension of the ascending node at epoch [rad]"]
+        (raan = raan),
+            [description = "Right ascension of the ascending node at epoch [rad]"]
         (arg_perigee = arg_perigee), [description = "Argument of perigee [rad]"]
         (true_anomaly = true_anomaly), [description = "True anomaly at epoch [rad]"]
         (epoch = epoch), [description = "Epoch, Julian date (UTC)"]
@@ -215,5 +234,5 @@ function OrbitEnvironment(; name,
 
     outs = (vars[1], vars[2], vars[3], vars[4], vars[5], vars[6], vars[7], vars[8])
     eqs = [outs[k] ~ orbit_output(ephemeris, k, t) for k in 1:8]
-    System(eqs, t, collect(vars), [collect(pars); ephemeris]; name, bindings)
+    return System(eqs, t, collect(vars), [collect(pars); ephemeris]; name, bindings)
 end
