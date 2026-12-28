@@ -3,8 +3,8 @@
 <img src="./assets/icon.svg" width="96" align="right"/>
 
 A small satellite watches the Earth from a 550 km orbit. It makes its own power in sunlight and
-lives on its battery for about 35 minutes of every orbit. Now a customer wants to add a 25 W
-payload. **Can the satellite carry it for five years, and if not, what has to change?**
+lives on its battery for about 35 minutes of every orbit. It already has a camera. Now a customer
+wants to add a 25 W payload that works day and night. **Can the satellite carry it for five years, and if not, what has to change?**
 
 This demo answers that with one [Dyad](https://help.juliahub.com/dyad/dev) model that joins the
 orbit to the solar array, its temperature, the battery and the loads.
@@ -14,11 +14,11 @@ orbit to the solar array, its temperature, the battery and the loads.
 *The `MissionExplorer` analysis with the payload added: the satellite no longer meets every requirement.*
 
 At the end of the mission, in the worst season. The battery values are the worst of 30 orbits, and the
-camera value is for the last five:
+value for the existing camera is for the last five:
 
-| Change | Most battery used in one orbit (limit 30 %) | Lowest recharge (limit 98 %) | Camera work done | Result |
+| Change | Most battery used in one orbit (limit 30 %) | Lowest recharge (limit 98 %) | Existing camera, work done | Result |
 |---|---|---|---|---|
-| None | 38 % | 77 % | 87 % | fails: the battery runs down and the camera is switched off |
+| None | 38 % | 77 % | 87 % | fails: the battery runs down, and the satellite switches off the camera and the new payload |
 | Bigger battery, 160 → 300 Wh | 21 % | 66 % | 93 % | fails the same way, only later |
 | Bigger array, 0.6 → 0.8 m² | 38 % | 100 % | 100 % | fails |
 | Both: battery 230 Wh and array 0.7 m² | 27 % | 100 % | 100 % | **works**, +0.9 kg |
@@ -27,7 +27,11 @@ The pane simulates three orbits, so it shows 43.5 % for the first row: the total
 battery, not the use in one orbit. In a longer run the first row settles at about 35 % in each orbit,
 because the battery no longer fills and the camera is switched off for part of the time.
 
-Over a range of payloads, each extra 10 W costs about 0.4 kg of array and battery.
+The 0.9 kg uses some of the reserve in the array. The first array was 29 % larger than the smallest one
+that works, and the new array is 11 % larger. Keeping 29 % costs about 1.2 kg.
+
+Over payloads from 0 to 60 W, the lightest design that works gets about 0.4 kg heavier for each extra 10 W.
+All masses use assumed unit masses.
 
 ## Getting started
 
