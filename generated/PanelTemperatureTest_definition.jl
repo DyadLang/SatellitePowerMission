@@ -57,12 +57,12 @@ Body-mounted panel (front face only): T = (300 / (0.85 σ · 0.6))^¼ = 319.14 K
   __constants = Any[]
 
   ### Components
-  # Subcomponent wing of type SatellitePowerMission.ArrayThermal
+  # Subcomponent wing of type SatellitePowerMissionDemo.ArrayThermal
   __sub_wing_overrides = __pop_subcomponent_overrides!(__overrides, "wing")
-  push!(__systems, @named wing = SatellitePowerMission.ArrayThermal(; __overrides = __sub_wing_overrides))
-  # Subcomponent body of type SatellitePowerMission.ArrayThermal
+  push!(__systems, @named wing = SatellitePowerMissionDemo.ArrayThermal(; __overrides = __sub_wing_overrides))
+  # Subcomponent body of type SatellitePowerMissionDemo.ArrayThermal
   __sub_body_overrides = __pop_subcomponent_overrides!(__overrides, "body")
-  push!(__systems, @named body = SatellitePowerMission.ArrayThermal(; back_exposure=Float64(0), __overrides = __sub_body_overrides))
+  push!(__systems, @named body = SatellitePowerMissionDemo.ArrayThermal(; back_exposure=Float64(0), __overrides = __sub_body_overrides))
   # Subcomponent wing_heat of type ThermalComponents.Sources.FixedHeatFlow
   __sub_wing_heat_overrides = __pop_subcomponent_overrides!(__overrides, "wing_heat")
   push!(__systems, @named wing_heat = ThermalComponents.Sources.FixedHeatFlow(; Q_flow=Float64(300), __overrides = __sub_wing_heat_overrides))

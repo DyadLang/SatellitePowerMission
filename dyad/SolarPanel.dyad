@@ -23,7 +23,7 @@ relations
   connect(temp.G_eff, cell.G) {^id10}
   connect(temp.T, cell.T_reading) {^id11}
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SolarPanel.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/SolarPanel.svg"}},
   "_links": {
     "cell": {
       "Dyad": {

@@ -14,5 +14,7 @@ connector PowerBus
   potential soc::Real
   "Power flowing into the connected unit [W]"
   flow power::Power
-metadata {"Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PowerBus.svg"}}}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/PowerBus.svg"}}
+}
 end

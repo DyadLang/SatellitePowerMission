@@ -17,7 +17,7 @@ relations
   connect(body_heat.port, body.heat) {^id6}
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/PanelTemperatureTest.svg"},
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/PanelTemperatureTest.svg"},
     "tests": {
       "calculated": {
         "stop": 20000,

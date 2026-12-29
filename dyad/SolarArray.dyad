@@ -60,7 +60,7 @@ relations
   heat.Q_flow = power - absorbed
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/SolarArray.svg"},
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/SolarArray.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {

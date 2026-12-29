@@ -1,8 +1,8 @@
-# SatellitePowerMission
+# SatellitePowerMissionDemo
 
 <img src="./assets/icon.svg" width="96" align="right"/>
 
-<!-- story:start sources=5f3d4dfdddc6 body=0c71f8788a4a - generated from deck/deck.json; edit that and build the deck again -->
+<!-- story:start sources=329934128c0c body=0c71f8788a4a - generated from deck/deck.json; edit that and build the deck again -->
 **Satellite Power System: Effect of an Added Payload.** One Dyad model of the orbit, the solar array, the heat and the battery.
 
 ## Problem
@@ -80,10 +80,10 @@ Each orbit fills the battery again, and the existing camera does all its work. A
    [DyadDemos](https://github.com/DyadLang/DyadDemos) collection:
 
    ```sh
-   git clone https://github.com/DyadLang/SatellitePowerMission.git
+   git clone https://github.com/DyadLang/SatellitePowerMissionDemo.git
    ```
 
-3. Open the `SatellitePowerMission` folder in Dyad Studio.
+3. Open the `SatellitePowerMissionDemo` folder in Dyad Studio.
 4. Run the `MissionExplorer` analysis. It opens a tab with sliders for the payload, battery, solar
    array, orbit and mission life. The first run compiles the model and can take a few minutes.
    After that, the requirements and plots update when you move a slider.
@@ -194,7 +194,7 @@ julia +dyad-3.6.0 --project
 ```
 
 ```julia
-using SatellitePowerMission
+using SatellitePowerMissionDemo
 
 d = reference_mission()
 ev = evaluate_design(d)                        # requirement scorecard at worst cases

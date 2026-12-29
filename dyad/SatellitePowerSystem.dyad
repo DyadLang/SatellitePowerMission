@@ -100,7 +100,9 @@ relations
   der(payload_energy_enabled) = loads.payload_enabled
   der(shunt_energy) = pcu.shunt_power
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SatellitePowerSystem.svg"}},
+  "Dyad": {
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/SatellitePowerSystem.svg"}
+  },
   "_links": {
     "orbit": {
       "Dyad": {

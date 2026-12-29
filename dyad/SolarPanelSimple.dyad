@@ -38,7 +38,7 @@ relations
   eta = eta_ref * (1 - beta * (T - T_ref))
   P = G_eff * A * eta
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/SolarPanelSimple.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/SolarPanelSimple.svg"}},
   "_links": {
     "theta": {
       "Dyad": {

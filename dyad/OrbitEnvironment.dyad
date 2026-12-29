@@ -46,7 +46,7 @@ external component OrbitEnvironment
   parameter epoch::Real = 2461041.5
 relations
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/OrbitEnvironment.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/OrbitEnvironment.svg"}},
   "_links": {
     "sun_x": {
       "Dyad": {

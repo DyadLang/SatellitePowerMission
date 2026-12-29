@@ -16,7 +16,7 @@ component HostedPayload
 relations
   bus.power = power * (0.5 + 0.5 * tanh((bus.soc - shed_soc) / shed_band))
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/HostedPayload.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/HostedPayload.svg"}},
   "_links": {
     "bus": {
       "Dyad": {
