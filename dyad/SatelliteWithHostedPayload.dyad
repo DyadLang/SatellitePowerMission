@@ -13,7 +13,7 @@ relations
   connect(pcu.bus, customer_payload.bus) {^id2}
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/SatelliteWithHostedPayload.svg"}
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/SatelliteWithHostedPayload.svg"}
   },
   "_links": {
     "customer_payload": {

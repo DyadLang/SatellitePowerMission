@@ -27,7 +27,7 @@ relations
   cos_incidence = ifelse(mode < 1.5, 1.0, ifelse(mode < 2.5, sqrt(sun_x ^ 2 + sun_z ^ 2), ifelse(mode < 3.5, max(-sun_z, 0.0), ifelse(mode < 4.5, max(sun_x, 0.0), abs(sun_y)))))
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/ArrayPointing.svg"},
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/ArrayPointing.svg"},
     "labels": [{"label": "$(instance)", "x": 500, "y": -120, "rot": 0}]
   },
   "_links": {

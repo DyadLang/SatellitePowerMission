@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-SatellitePowerMission models a satellite's solar power subsystem with the Dyad modeling language, ModelingToolkit and SatelliteToolbox. It has two layers:
+SatellitePowerMissionDemo models a satellite's solar power subsystem with the Dyad modeling language, ModelingToolkit and SatelliteToolbox. It has two layers:
 
 - **Mission-level trade study** (`dyad/SatellitePowerSystem.dyad` and its parts, `src/mission/`, `apps/MissionTradeExplorer/`): orbit → array → battery → loads, requirement checks at worst-case seasons and end of life, sizing, trade grids and constellations.
 - **Workshop components** (`PVCell`, `SolarPanel`, `MPPTConverter`, `TempSensor`): circuit-level PV and MPPT models from the original webinar.
@@ -59,7 +59,7 @@ cd scripts/visualization && julia +dyad-3.6.0 --project=. dashboard.jl
 
 ### Mission Trade Explorer (browser app)
 
-`apps/MissionTradeExplorer/` has its own Project.toml with SatellitePowerMission as a `[sources]` path dependency. `explorer.jl` builds a backend-agnostic Makie figure; `app.jl` serves the main page at `/` and the backup studies at `/studies` with WGLMakie/Bonito. In Makie 0.24, update plot inputs with `obs[] = ...` (not `obs.val`), and give recipes like `barplot!` a single observable of points so x and y change together.
+`apps/MissionTradeExplorer/` has its own Project.toml with SatellitePowerMissionDemo as a `[sources]` path dependency. `explorer.jl` builds a backend-agnostic Makie figure; `app.jl` serves the main page at `/` and the backup studies at `/studies` with WGLMakie/Bonito. In Makie 0.24, update plot inputs with `obs[] = ...` (not `obs.val`), and give recipes like `barplot!` a single observable of points so x and y change together.
 
 ### Workshop components
 

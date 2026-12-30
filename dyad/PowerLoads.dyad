@@ -39,7 +39,7 @@ relations
   payload_enabled = payload_request * payload_enable
   bus.power = bus_power + heater_power * (1 - sunlit) + payload_enabled
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PowerLoads.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/PowerLoads.svg"}},
   "_links": {
     "bus": {
       "Dyad": {

@@ -56,7 +56,7 @@ relations
   connect(env.beta, beta) {^id12}
   connect(env.flux_ratio, flux_ratio) {^id13}
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/MissionOrbit.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/MissionOrbit.svg"}},
   "_links": {
     "sun_x": {
       "Dyad": {

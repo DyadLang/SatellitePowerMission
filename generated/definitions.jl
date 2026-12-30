@@ -19,17 +19,17 @@ end
 
 import BlockComponents
 let api = isdefined(BlockComponents, :__dyad_constructor_api) ? BlockComponents.__dyad_constructor_api : 1
-  api == 2 || error("BlockComponents was generated with Dyad constructor API version $api, but SatellitePowerMission requires version 2 (the `__overrides` dict override channel). Regenerate BlockComponents with the same Dyad compiler that generated SatellitePowerMission.")
+  api == 2 || error("BlockComponents was generated with Dyad constructor API version $api, but SatellitePowerMissionDemo requires version 2 (the `__overrides` dict override channel). Regenerate BlockComponents with the same Dyad compiler that generated SatellitePowerMissionDemo.")
 end
 import DyadData
 import DyadInterface
 import ElectricalComponents
 let api = isdefined(ElectricalComponents, :__dyad_constructor_api) ? ElectricalComponents.__dyad_constructor_api : 1
-  api == 2 || error("ElectricalComponents was generated with Dyad constructor API version $api, but SatellitePowerMission requires version 2 (the `__overrides` dict override channel). Regenerate ElectricalComponents with the same Dyad compiler that generated SatellitePowerMission.")
+  api == 2 || error("ElectricalComponents was generated with Dyad constructor API version $api, but SatellitePowerMissionDemo requires version 2 (the `__overrides` dict override channel). Regenerate ElectricalComponents with the same Dyad compiler that generated SatellitePowerMissionDemo.")
 end
 import ThermalComponents
 let api = isdefined(ThermalComponents, :__dyad_constructor_api) ? ThermalComponents.__dyad_constructor_api : 1
-  api == 2 || error("ThermalComponents was generated with Dyad constructor API version $api, but SatellitePowerMission requires version 2 (the `__overrides` dict override channel). Regenerate ThermalComponents with the same Dyad compiler that generated SatellitePowerMission.")
+  api == 2 || error("ThermalComponents was generated with Dyad constructor API version $api, but SatellitePowerMissionDemo requires version 2 (the `__overrides` dict override channel). Regenerate ThermalComponents with the same Dyad compiler that generated SatellitePowerMissionDemo.")
 end
 @doc Markdown.doc"""
 This connector represents an electrical pin with voltage and current as the potential and flow variables, respectively.

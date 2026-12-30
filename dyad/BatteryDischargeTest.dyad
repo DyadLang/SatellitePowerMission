@@ -16,7 +16,7 @@ relations
   connect(pcu.bus, hosted.bus) {^id5}
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/BatteryDischargeTest.svg"},
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/BatteryDischargeTest.svg"},
     "tests": {
       "calculated": {
         "stop": 3600,

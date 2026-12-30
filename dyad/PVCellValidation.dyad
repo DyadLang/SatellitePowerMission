@@ -18,7 +18,7 @@ relations
   connect(i.p, vref.p) {^id7}
   vref.V = time * 35 / 10
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/PVCellValidation.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/PVCellValidation.svg"}},
   "_links": {
     "cell": {
       "Dyad": {

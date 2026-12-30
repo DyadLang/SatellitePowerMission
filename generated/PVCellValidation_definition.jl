@@ -55,9 +55,9 @@ The voltage reaches 35 V after 10 s. Set `cell.delta_T` to choose the temperatur
   __constants = Any[]
 
   ### Components
-  # Subcomponent cell of type SatellitePowerMission.PVCellFixedTemperature
+  # Subcomponent cell of type SatellitePowerMissionDemo.PVCellFixedTemperature
   __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
-  push!(__systems, @named cell = SatellitePowerMission.PVCellFixedTemperature(; __overrides = __sub_cell_overrides))
+  push!(__systems, @named cell = SatellitePowerMissionDemo.PVCellFixedTemperature(; __overrides = __sub_cell_overrides))
   # Subcomponent vref of type ElectricalComponents.Analog.Sources.VoltageSource
   __sub_vref_overrides = __pop_subcomponent_overrides!(__overrides, "vref")
   push!(__systems, @named vref = ElectricalComponents.Analog.Sources.VoltageSource(; __overrides = __sub_vref_overrides))

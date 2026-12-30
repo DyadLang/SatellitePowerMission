@@ -63,7 +63,7 @@ relations
   over_v = (tanh(2 * (V.v - V_ocn)) + 1) / 2
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/PVCellFixedTemperature.svg"},
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/PVCellFixedTemperature.svg"},
     "labels": [{"label": "$(instance)", "x": 200, "y": 1100, "rot": 0}]
   },
   "_links": {

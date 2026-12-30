@@ -48,7 +48,7 @@ relations
   earth.Q_flow = (earth_ir_flux + earth_albedo_flux * sunlit) * area * back_exposure
   temperature = panel.T
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/ArrayThermal.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/ArrayThermal.svg"}},
   "_links": {
     "heat": {
       "Dyad": {

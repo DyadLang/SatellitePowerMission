@@ -17,7 +17,7 @@ end
 
 include("test_internals.jl")
 
-@testset "`SatellitePowerMission`" begin
+@testset "`SatellitePowerMissionDemo`" begin
 include("AgedBatteryTwoPayloadsTest_test.jl")
 include("ArrayPointing_test.jl")
 include("ArrayPowerTest_test.jl")

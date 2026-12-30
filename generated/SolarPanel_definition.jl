@@ -56,21 +56,21 @@ The sensor gives the irradiance and the temperature along the orbit in
   __constants = Any[]
 
   ### Components
-  # Subcomponent cell of type SatellitePowerMission.PVCell
+  # Subcomponent cell of type SatellitePowerMissionDemo.PVCell
   __sub_cell_overrides = __pop_subcomponent_overrides!(__overrides, "cell")
-  push!(__systems, @named cell = SatellitePowerMission.PVCell(; __overrides = __sub_cell_overrides))
-  # Subcomponent converter of type SatellitePowerMission.MPPTConverter
+  push!(__systems, @named cell = SatellitePowerMissionDemo.PVCell(; __overrides = __sub_cell_overrides))
+  # Subcomponent converter of type SatellitePowerMissionDemo.MPPTConverter
   __sub_converter_overrides = __pop_subcomponent_overrides!(__overrides, "converter")
-  push!(__systems, @named converter = SatellitePowerMission.MPPTConverter(; __overrides = __sub_converter_overrides))
+  push!(__systems, @named converter = SatellitePowerMissionDemo.MPPTConverter(; __overrides = __sub_converter_overrides))
   # Subcomponent i of type ElectricalComponents.Analog.Sensors.CurrentSensor
   __sub_i_overrides = __pop_subcomponent_overrides!(__overrides, "i")
   push!(__systems, @named i = ElectricalComponents.Analog.Sensors.CurrentSensor(; __overrides = __sub_i_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
   __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
   push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
-  # Subcomponent temp of type SatellitePowerMission.TempSensor
+  # Subcomponent temp of type SatellitePowerMissionDemo.TempSensor
   __sub_temp_overrides = __pop_subcomponent_overrides!(__overrides, "temp")
-  push!(__systems, @named temp = SatellitePowerMission.TempSensor(; __overrides = __sub_temp_overrides))
+  push!(__systems, @named temp = SatellitePowerMissionDemo.TempSensor(; __overrides = __sub_temp_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

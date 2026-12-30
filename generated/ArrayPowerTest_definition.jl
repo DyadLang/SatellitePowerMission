@@ -67,15 +67,15 @@ Expected values, at the 28 °C reference: 1361 · 0.6 · 0.9 · 0.295 · 0.9 = 1
   __constants = Any[]
 
   ### Components
-  # Subcomponent reference of type SatellitePowerMission.SolarArray
+  # Subcomponent reference of type SatellitePowerMissionDemo.SolarArray
   __sub_reference_overrides = __pop_subcomponent_overrides!(__overrides, "reference")
-  push!(__systems, @named reference = SatellitePowerMission.SolarArray(; __overrides = __sub_reference_overrides))
-  # Subcomponent hot of type SatellitePowerMission.SolarArray
+  push!(__systems, @named reference = SatellitePowerMissionDemo.SolarArray(; __overrides = __sub_reference_overrides))
+  # Subcomponent hot of type SatellitePowerMissionDemo.SolarArray
   __sub_hot_overrides = __pop_subcomponent_overrides!(__overrides, "hot")
-  push!(__systems, @named hot = SatellitePowerMission.SolarArray(; __overrides = __sub_hot_overrides))
-  # Subcomponent aged of type SatellitePowerMission.SolarArray
+  push!(__systems, @named hot = SatellitePowerMissionDemo.SolarArray(; __overrides = __sub_hot_overrides))
+  # Subcomponent aged of type SatellitePowerMissionDemo.SolarArray
   __sub_aged_overrides = __pop_subcomponent_overrides!(__overrides, "aged")
-  push!(__systems, @named aged = SatellitePowerMission.SolarArray(; mission_years=Float64(5), __overrides = __sub_aged_overrides))
+  push!(__systems, @named aged = SatellitePowerMissionDemo.SolarArray(; mission_years=Float64(5), __overrides = __sub_aged_overrides))
   # Subcomponent cool_plate of type ThermalComponents.Sources.FixedTemperature
   __sub_cool_plate_overrides = __pop_subcomponent_overrides!(__overrides, "cool_plate")
   push!(__systems, @named cool_plate = ThermalComponents.Sources.FixedTemperature(; T=301.15, __overrides = __sub_cool_plate_overrides))

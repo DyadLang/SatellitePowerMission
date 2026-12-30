@@ -29,7 +29,7 @@ relations
   connect(hot.heat, hot_plate.port) {^id7}
 metadata {
   "Dyad": {
-    "icons": {"default": "dyad://SatellitePowerMission/ArrayPowerTest.svg"},
+    "icons": {"default": "dyad://SatellitePowerMissionDemo/ArrayPowerTest.svg"},
     "tests": {
       "calculated": {
         "stop": 1,

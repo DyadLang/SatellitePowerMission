@@ -32,7 +32,7 @@ relations
   soc = energy / (remaining_capacity * 3600)
   terminal.soc = soc
 metadata {
-  "Dyad": {"icons": {"default": "dyad://SatellitePowerMission/Battery.svg"}},
+  "Dyad": {"icons": {"default": "dyad://SatellitePowerMissionDemo/Battery.svg"}},
   "_links": {
     "terminal": {
       "Dyad": {

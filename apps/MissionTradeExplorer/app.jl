@@ -9,7 +9,7 @@
 using WGLMakie, Bonito
 include(joinpath(@__DIR__, "explorer.jl"))
 using .MissionTradeExplorer
-using SatellitePowerMission
+using SatellitePowerMissionDemo
 
 WGLMakie.activate!()
 
